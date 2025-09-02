@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Parser.npg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Parser.npg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\NiL.PG\NiL.PG\NiL.PG.csproj" />
+  </ItemGroup>
+
+</Project>

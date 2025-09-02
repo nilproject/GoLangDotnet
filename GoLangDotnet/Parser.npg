@@ -1,0 +1,490 @@
+rule identifier
+    (([a-zA-Z]|_)[a-zA-Z\d_]*)
+
+rule num
+    ([0-9]+\.?[0..9]*)|([0-9]*\.?[0..9]+)
+
+rule eol
+    ;|\n
+    
+rule string_lit
+    (?:`[^`]*`)|(?:"(?:(?:\\")|[^\n])*")
+
+rule rune_lit
+    (?:'(?:(?:\\')|[^\n])*')
+
+rule unary_op
+    \+|-|!|^|\*|&|<-
+
+rule add_op
+    \+|-|\||^
+
+rule rel_op
+    ==|!=|<|<=|>|>=
+
+rule mul_op     
+    \*|\/|%|<<|>>|&|&\^
+
+rule decimal_lit
+    \d[\d_]*
+
+rule binary_lit
+    0[bB][01_]+
+
+rule octal_lit
+    0[bB][0-8_]+
+
+rule hex_lit
+    0[xX][a-fA-F0-9_]+
+
+rule hex_digits
+    [a-fA-F0-9_]+
+
+rule _0x
+    [xX]
+
+rule p
+    [pP]
+
+rule e
+    [eE]
+
+rule incDecOp
+    \+\+|--
+
+rule comma
+    ,
+    
+fragment int_lit
+    *decimal_lit(decimal_lit)
+    *binary_lit(binary_lit)
+    *octal_lit(octal_lit)
+    *hex_lit(hex_lit)
+
+fragment Type
+fragment TypeArgs
+fragment Expression
+fragment LiteralValue
+fragment ExpressionList
+fragment NextExpression
+fragment Statement
+fragment IfStmt
+fragment PackageClause
+
+fragment ImportDecl
+    import *path(string_lit) *eol(eol)
+    import . *path(string_lit) *eol(eol)
+    import *name(identifier) *path(string_lit) *eol(eol)
+
+fragment QualifiedIdent
+    . *identifier(identifier)
+
+fragment OperandName 
+    *identifier(identifier) *QualifiedIdent(QualifiedIdent)*
+
+fragment float_exponent
+    + *decimal_lit(decimal_lit)
+    - *decimal_lit(decimal_lit)
+    *decimal_lit(decimal_lit)
+
+fragment float_lit
+    . *frac(decimal_lit) *e(e) *exponent(float_exponent)
+    . *frac(decimal_lit)
+    *x(_0x) . *frac(hex_digits) *p(p) *exponent(float_exponent)
+    *x(_0x) . *frac(hex_digits)
+    *int(decimal_lit) . *frac(decimal_lit) *e(e) *exponent(float_exponent)
+    *int(decimal_lit) . *e(e) *exponent(float_exponent)
+    *int(decimal_lit) . *frac(decimal_lit)
+    *int(decimal_lit) .
+    *hex_lit(hex_lit) . *frac(hex_digits) *p(p) *exponent(float_exponent)
+    *hex_lit(hex_lit) . *p(p) *exponent(float_exponent)
+    *hex_lit(hex_lit) .
+
+fragment imaginary_lit
+    *float_lit(float_lit) i
+    *int_lit(int_lit) i
+
+fragment BasicLit
+    *imaginary_lit(imaginary_lit)
+    *float_lit(float_lit)
+    *int_lit(int_lit)
+    *rune_lit(rune_lit)
+    *string_lit(string_lit)
+
+fragment ArrayType
+    [ *ArrayLength(Expression) ] *ElementType(Type)
+
+fragment NextIdentifier
+    , *identifier(identifier)
+
+fragment IdentifierList
+    *identifier(identifier) *nextIdentifier(NextIdentifier)*
+
+fragment TypeName
+    *identifier(identifier) *QualifiedIdent(QualifiedIdent)*
+
+fragment EmbeddedField
+    \* *TypeName(TypeName) *TypeArgs(TypeArgs)?
+    *TypeName(TypeName) *TypeArgs(TypeArgs)?
+
+fragment FieldDecl
+    *IdentifierList(IdentifierList) *Type(Type) *Tag(string_lit)?
+    *EmbeddedField(EmbeddedField) *Tag(string_lit)?
+
+fragment StructType
+    struct { *FieldDecl(FieldDecl)* }
+
+fragment PointerType
+    \* *Type(Type)
+
+fragment ParameterDecl 
+    *IdentifierList(IdentifierList)? ... *Type(Type)
+    *IdentifierList(IdentifierList)? *Type(Type)
+
+fragment ParameterList 
+    *ParameterDecl(ParameterDecl) ,
+    *ParameterDecl(ParameterDecl)
+
+fragment Parameters    
+    ( *ParameterList(ParameterList)* )
+
+fragment Result
+    *Parameters(Parameters)
+    *Type(Type)
+
+fragment Signature     
+    *Parameters(Parameters) *Result(Result)?
+
+fragment FunctionType
+    func *Signature(Signature)
+    
+fragment MethodElem
+    *MethodName(identifier) *Signature(Signature)
+
+fragment TypeTerm
+    *Type(Type)
+    ~ *UnderlyingType(Type)
+
+fragment NextTypeTerm
+    | *TypeTerm(TypeTerm)
+
+fragment TypeElem
+    *TypeTerm(TypeTerm) *NextTypeTerm(NextTypeTerm)*
+
+fragment InterfaceElem
+    *MethodElem(MethodElem)
+    *TypeElem(TypeElem)
+
+fragment InterfaceType
+    interface { *InterfaceElem(InterfaceElem)* }
+
+fragment SliceType
+    [] *ElementType(Type)
+
+fragment MapType
+    map [ *KeyType(Type) ] *ElementType(Type)
+
+fragment ChannelType
+    chan *ElementType(Type)
+    chan <- *ElementType(Type)
+    <- chan *ElementType(Type)
+
+fragment TypeLit
+    *ArrayType(ArrayType)
+    *StructType(StructType)
+    *PointerType(PointerType)
+    *FunctionType(FunctionType)
+    *InterfaceType(InterfaceType)
+    *SliceType(SliceType)
+    *MapType(MapType)
+    *ChannelType(ChannelType)
+
+fragment Type
+    *TypeName(TypeName) *TypeArgs(TypeArgs)?
+    *TypeLit(TypeLit)
+    ( *Type(Type) )
+
+fragment TypeList
+    *Type(Type) ,
+
+fragment TypeArgs
+    [ *Type(TypeList)* ]
+
+fragment LiteralType
+    *StructType(StructType)
+    *ArrayType(ArrayType)
+    [ ... ] *ElementType(Type)
+    *SliceType(SliceType)
+    *MapType(MapType)
+    *TypeName(TypeName) *TypeArgs(TypeArgs)?
+
+fragment Element
+    *Expression(Expression)
+    *LiteralValue(LiteralValue)
+
+fragment Key
+    *FieldName(identifier)
+    *Expression(Expression)
+    *LiteralValue(LiteralValue)
+
+fragment KeyedElement
+    *Key(Key) : *Element(Element)
+    *Element(Element)
+
+fragment NextKeyedElement
+    , *KeyedElement(KeyedElement)
+
+fragment ElementList
+    *KeyedElement(KeyedElement) *NextKeyedElement(NextKeyedElement)*
+
+fragment LiteralValue
+    { *ElementList(ElementList)* }
+
+fragment CompositeLit
+    *LiteralType(LiteralType) *LiteralValue(LiteralValue)
+
+fragment Block
+    { *Statement(Statement)* }
+
+fragment FunctionLit
+    func *Signature(Signature) *FunctionBody(Block)
+
+fragment Literal
+    *BasicLit(BasicLit)
+    *CompositeLit(CompositeLit)
+    *FunctionLit(FunctionLit)
+
+fragment Operand
+    *Literal(Literal) 
+    *OperandName(OperandName)
+    *OperandName(OperandName) *TypeArgs(TypeArgs)
+    ( *Expression(Expression) )
+
+fragment Conversion
+    *Type(Type) ( *Expression(Expression) )
+
+fragment MethodExpr
+    *ReceiverType(Type) . *MethodName(identifier)
+
+fragment Selector
+    . *identifier(identifier)
+    
+fragment Index
+    [ *Expression(Expression) ]
+    
+fragment Slice
+    [ *Start(Expression)? : *End(Expression)? ]
+
+fragment TypeAssertion
+    . ( *Type(Type) )
+
+fragment ArgumentsFinal
+    ... ,
+    ...
+    ,
+
+fragment Arguments
+    ( )
+    ( *ExpressionList(ExpressionList) *Final(ArgumentsFinal)? )
+    ( *Type(Type) *NextExpression(NextExpression)* *Final(ArgumentsFinal)? ) 
+
+fragment PrimaryExprSecondPart
+    *Selector(Selector)
+    *Index(Index)
+    *Slice(Slice)
+    *TypeAssertion(TypeAssertion)
+    *Arguments(Arguments)
+
+fragment PrimaryExpr
+    *Operand(Operand) *SecondPart(PrimaryExprSecondPart)*
+    *Conversion(Conversion) *SecondPart(PrimaryExprSecondPart)*
+    *MethodExpr(MethodExpr) *SecondPart(PrimaryExprSecondPart)*
+
+fragment UnaryExpr
+    *unary_op(unary_op) *UnaryExpr(UnaryExpr)
+    *PrimaryExpr(PrimaryExpr)
+
+fragment binary_op  
+    || 
+    &&
+    *op(rel_op, add_op, mul_op)
+
+fragment Expression
+    *UnaryExpr(UnaryExpr) 
+    *LeftExpression(Expression) *binary_op(binary_op) *RightExpression(Expression)
+
+fragment NextExpression
+    , *Expression(Expression)
+
+fragment ExpressionList
+    *Expression(Expression) *NextExpression(NextExpression)*
+
+fragment ShortVarDecl
+    *IdentifierList(IdentifierList) := *ExpressionList(ExpressionList)
+
+fragment SendStmt
+    *Channel(Expression) <- *Expression(Expression)
+
+fragment IncDecStmt
+    *Expression(Expression) *Op(incDecOp)
+
+fragment assign_op
+    *op(add_op, mul_op)?
+
+fragment Assignment
+    *LeftExpression(ExpressionList) *assign_op(assign_op) *RightExpression(ExpressionList)
+
+fragment SimpleStmt
+    *ExpressionStmt(Expression)
+    *SendStmt(SendStmt)
+    *IncDecStmt(IncDecStmt)
+    *Assignment(Assignment)
+    *ShortVarDecl(ShortVarDecl)
+
+fragment ConstSpec
+    *IdentifierList(IdentifierList) *Type(Type) = *ExpressionList(ExpressionList) *eol(eol)
+    *IdentifierList(IdentifierList) *eol(eol)
+
+fragment ConstDecl
+    const *ConstSpec(ConstSpec)
+    const ( *ConstSpec(ConstSpec)* )
+
+fragment TypeParamDecl
+    *IdentifierList(IdentifierList) *TypeElem(TypeElem)
+
+fragment TypeParamList
+    *TypeParamDecl(TypeParamDecl) *comma(comma)?
+
+fragment TypeParameters
+    [ *TypeParamList(TypeParamList)* ]
+
+fragment AliasDecl
+    *identifier(identifier) *TypeParameters(TypeParameters)? = *Type(Type) 
+
+fragment TypeDef
+    *identifier(identifier) *TypeParameters(TypeParameters)? *Type(Type)
+
+fragment TypeSpec
+    *AliasDecl(AliasDecl) *eol(eol) 
+    *TypeDef(TypeDef) *eol(eol)
+
+fragment TypeDecl
+    type *TypeSpec(TypeSpec) 
+    type ( *TypeSpec(TypeSpec)* )
+
+fragment VarSpec
+    *IdentifierList(IdentifierList) *Type(Type)? = *ExpressionList(ExpressionList) *eol(eol)
+    *IdentifierList(IdentifierList) *Type(Type) *eol(eol)
+
+fragment VarDecl
+    var *VarSpec(VarSpec)
+    var ( *VarSpec(VarSpec)* )
+
+fragment Declaration
+    *ConstDecl(ConstDecl)
+    *TypeDecl(TypeDecl)
+    *VarDecl(VarDecl)
+
+fragment LabeledStmt
+    *Label(identifier) : *Statement(Statement)
+
+fragment GoStmt
+    go *Expression(Expression)
+
+fragment ReturnStmt
+    return *eol(eol)
+    return *Expressions(ExpressionList)
+
+fragment BreakStmt
+    break *eol(eol)
+    break *Label(identifier) *eol(eol)
+
+fragment ContinueStmt
+    continue *eol(eol)
+    continue *Label(identifier) *eol(eol)
+
+fragment GotoStmt
+    goto *Label(identifier) *eol(eol)
+
+fragment FallthroughStmt
+    fallthrough *eol(eol)
+
+fragment StatementList
+    *Statement(Statement) *eol(eol)
+
+fragment ElseStmt
+    else *IfStmt(IfStmt)
+    else *Block(Block)
+
+fragment IfStmt
+    if *SimpleStmt(SimpleStmt) *eol(eol) *Expression(Expression) *Block(Block) *Else(ElseStmt)?
+    if *Expression(Expression) *Block(Block) *Else(ElseStmt)?
+
+fragment ExprCaseClause
+    case *ExpressionList(ExpressionList) : *StatementList(StatementList)
+    default : *StatementList(StatementList)
+
+fragment SwitchStmt
+    switch *SimpleStmt(SimpleStmt) *eol(eol) *Expression(Expression)? { *ExprCaseClause(ExprCaseClause)* }
+
+fragment RecvStmt
+    *ExpressionList(ExpressionList) = *RecvExpr(Expression)
+    *IdentifierList(IdentifierList) := *RecvExpr(Expression)
+
+fragment CommClause
+    case *SendStmt(SendStmt) : *StatementList(StatementList)
+    case *RecvStmt(RecvStmt) : *StatementList(StatementList)
+    default : *StatementList(StatementList)
+
+fragment SelectStmt
+    select { *CommClause(CommClause)* }
+
+fragment ForClause
+    *InitStmt(SimpleStmt)? ; *Condition(Expression)? ; *PostStmt(SimpleStmt)?
+
+fragment RangeClause
+    *ExpressionList(ExpressionList) = range *Expression(Expression)
+    *IdentifierList(IdentifierList) := range *Expression(Expression)
+
+fragment ForStmt
+    for *ForClause(ForClause)? *Block(Block)
+    for *Condition(Expression) *Block(Block)
+    for *RangeClause(RangeClause) *Block(Block)
+
+fragment DeferStmt
+    defer *Expression(Expression)
+
+fragment Statement
+    ;
+    *Declaration(Declaration)
+    *LabeledStmt(LabeledStmt)
+    *SimpleStmt(SimpleStmt)
+    *GoStmt(GoStmt)
+    *ReturnStmt(ReturnStmt)
+    *BreakStmt(BreakStmt)
+    *ContinueStmt(ContinueStmt)
+    *GotoStmt(GotoStmt)
+    *FallthroughStmt(FallthroughStmt)
+    *Block(Block)
+    *IfStmt(IfStmt)
+    *SwitchStmt(SwitchStmt)
+    *SelectStmt(SelectStmt)
+    *ForStmt(ForStmt)
+    *DeferStmt(DeferStmt)
+
+fragment MethodDecl
+    func *Receiver(Parameters) *MethodName(identifier) *Signature(Signature) *FunctionBody(Block)?
+
+fragment FunctionDecl
+    func *FunctionName(identifier) *TypeParameters(TypeParameters)? *Signature(Signature) *FunctionBody(Block)?
+
+fragment TopLevelDecl
+    *Declaration(Declaration)
+    *FunctionDecl(FunctionDecl)
+    *MethodDecl(MethodDecl)
+
+fragment PackageClause
+    package *PackageName(identifier) *eol(eol)
+
+fragment root
+    *PackageClause(PackageClause) *ImportDecl(ImportDecl)* *TopLevelDecl(TopLevelDecl)*
