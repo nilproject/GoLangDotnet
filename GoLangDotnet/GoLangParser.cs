@@ -1,5 +1,6 @@
 ﻿
 using System.Reflection;
+using NiL.PG;
 
 namespace GoLangDotnet;
 
@@ -16,9 +17,8 @@ public class GoLangParser
         _parser = new(code);
     }
 
-    public object Parse(string v)
+    public Parser.TreeNode Parse(string v)
     {
-        var ast = _parser.Parse(v);
-        throw new NotImplementedException();
+        return _parser.Parse(v);
     }
 }

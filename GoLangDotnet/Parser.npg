@@ -8,7 +8,7 @@ rule eol
     ;|\n
     
 rule string_lit
-    (?:`[^`]*`)|(?:"(?:(?:\\")|[^\n])*")
+    (?:`[^`]*`)|(?:"(?:(?!=\\")|[^\n])*")
 
 rule rune_lit
     (?:'(?:(?:\\')|[^\n])*')
@@ -79,34 +79,31 @@ fragment ImportDecl
 fragment QualifiedIdent
     . *identifier(identifier)
 
-fragment OperandName 
-    *identifier(identifier) *QualifiedIdent(QualifiedIdent)*
-
-fragment float_exponent
+fragment Float_exponent
     + *decimal_lit(decimal_lit)
     - *decimal_lit(decimal_lit)
     *decimal_lit(decimal_lit)
 
-fragment float_lit
-    . *frac(decimal_lit) *e(e) *exponent(float_exponent)
+fragment Float_lit
+    . *frac(decimal_lit) *e(e) *exponent(Float_exponent)
     . *frac(decimal_lit)
-    *x(_0x) . *frac(hex_digits) *p(p) *exponent(float_exponent)
+    *x(_0x) . *frac(hex_digits) *p(p) *exponent(Float_exponent)
     *x(_0x) . *frac(hex_digits)
-    *int(decimal_lit) . *frac(decimal_lit) *e(e) *exponent(float_exponent)
-    *int(decimal_lit) . *e(e) *exponent(float_exponent)
+    *int(decimal_lit) . *frac(decimal_lit) *e(e) *exponent(Float_exponent)
+    *int(decimal_lit) . *e(e) *exponent(Float_exponent)
     *int(decimal_lit) . *frac(decimal_lit)
     *int(decimal_lit) .
-    *hex_lit(hex_lit) . *frac(hex_digits) *p(p) *exponent(float_exponent)
-    *hex_lit(hex_lit) . *p(p) *exponent(float_exponent)
+    *hex_lit(hex_lit) . *frac(hex_digits) *p(p) *exponent(Float_exponent)
+    *hex_lit(hex_lit) . *p(p) *exponent(Float_exponent)
     *hex_lit(hex_lit) .
 
-fragment imaginary_lit
-    *float_lit(float_lit) i
-    *int_lit(int_lit) i
+fragment Imaginary_lit
+    *float_lit(Float_lit)i
+    *int_lit(int_lit)i
 
 fragment BasicLit
-    *imaginary_lit(imaginary_lit)
-    *float_lit(float_lit)
+    *imaginary_lit(Imaginary_lit)
+    *float_lit(Float_lit)
     *int_lit(int_lit)
     *rune_lit(rune_lit)
     *string_lit(string_lit)
@@ -247,7 +244,7 @@ fragment Block
     { *Statement(Statement)* }
 
 fragment FunctionLit
-    func *Signature(Signature) *FunctionBody(Block)
+    func *Signature(Signature) *Body(Block)
 
 fragment Literal
     *BasicLit(BasicLit)
@@ -256,8 +253,7 @@ fragment Literal
 
 fragment Operand
     *Literal(Literal) 
-    *OperandName(OperandName)
-    *OperandName(OperandName) *TypeArgs(TypeArgs)
+    *identifier(identifier) *QualifiedIdent(QualifiedIdent)* *TypeArgs(TypeArgs)?
     ( *Expression(Expression) )
 
 fragment Conversion
@@ -304,14 +300,14 @@ fragment UnaryExpr
     *unary_op(unary_op) *UnaryExpr(UnaryExpr)
     *PrimaryExpr(PrimaryExpr)
 
-fragment binary_op  
+fragment Binary_op  
     || 
     &&
     *op(rel_op, add_op, mul_op)
 
 fragment Expression
     *UnaryExpr(UnaryExpr) 
-    *LeftExpression(Expression) *binary_op(binary_op) *RightExpression(Expression)
+    *LeftExpression(Expression) *binary_op(Binary_op) *RightExpression(Expression)
 
 fragment NextExpression
     , *Expression(Expression)
@@ -328,11 +324,11 @@ fragment SendStmt
 fragment IncDecStmt
     *Expression(Expression) *Op(incDecOp)
 
-fragment assign_op
+fragment Assign_op
     *op(add_op, mul_op)?
 
 fragment Assignment
-    *LeftExpression(ExpressionList) *assign_op(assign_op) *RightExpression(ExpressionList)
+    *LeftExpression(ExpressionList) *assign_op(Assign_op) *RightExpression(ExpressionList)
 
 fragment SimpleStmt
     *ExpressionStmt(Expression)
@@ -473,10 +469,10 @@ fragment Statement
     *DeferStmt(DeferStmt)
 
 fragment MethodDecl
-    func *Receiver(Parameters) *MethodName(identifier) *Signature(Signature) *FunctionBody(Block)?
+    func *Receiver(Parameters) *MethodName(identifier) *Signature(Signature) *Body(Block)?
 
 fragment FunctionDecl
-    func *FunctionName(identifier) *TypeParameters(TypeParameters)? *Signature(Signature) *FunctionBody(Block)?
+    func *FunctionName(identifier) *TypeParameters(TypeParameters)? *Signature(Signature) *Body(Block)?
 
 fragment TopLevelDecl
     *Declaration(Declaration)

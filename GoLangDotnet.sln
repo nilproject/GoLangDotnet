@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sandbox", "Sandbox\Sandbox.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NiL.PG", "..\NiL.PG\NiL.PG\NiL.PG.csproj", "{0C1B8229-63FF-4EC1-A260-EA49AFF0ACC3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GoLang.StandardLibrary", "GoLang.StandardLibrary\GoLang.StandardLibrary.csproj", "{0AE142BF-5C4C-4462-A913-83A3B1A1831F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,8 +29,15 @@ Global
 		{0C1B8229-63FF-4EC1-A260-EA49AFF0ACC3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0C1B8229-63FF-4EC1-A260-EA49AFF0ACC3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0C1B8229-63FF-4EC1-A260-EA49AFF0ACC3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0AE142BF-5C4C-4462-A913-83A3B1A1831F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0AE142BF-5C4C-4462-A913-83A3B1A1831F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0AE142BF-5C4C-4462-A913-83A3B1A1831F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0AE142BF-5C4C-4462-A913-83A3B1A1831F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {79B61DAB-FF6F-4CEC-9894-D20771FBDFB8}
 	EndGlobalSection
 EndGlobal
