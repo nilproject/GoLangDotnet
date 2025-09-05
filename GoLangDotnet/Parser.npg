@@ -306,8 +306,8 @@ fragment Binary_op
     *op(rel_op, add_op, mul_op)
 
 fragment Expression
-    *UnaryExpr(UnaryExpr) 
-    *LeftExpression(Expression) *binary_op(Binary_op) *RightExpression(Expression)
+    *UnaryExpr(UnaryExpr) *binary_op(Binary_op) *RightExpression(Expression)
+    *UnaryExpr(UnaryExpr)
 
 fragment NextExpression
     , *Expression(Expression)
@@ -454,7 +454,6 @@ fragment Statement
     ;
     *Declaration(Declaration)
     *LabeledStmt(LabeledStmt)
-    *SimpleStmt(SimpleStmt)
     *GoStmt(GoStmt)
     *ReturnStmt(ReturnStmt)
     *BreakStmt(BreakStmt)
@@ -467,6 +466,7 @@ fragment Statement
     *SelectStmt(SelectStmt)
     *ForStmt(ForStmt)
     *DeferStmt(DeferStmt)
+    *SimpleStmt(SimpleStmt)
 
 fragment MethodDecl
     func *Receiver(Parameters) *MethodName(identifier) *Signature(Signature) *Body(Block)?

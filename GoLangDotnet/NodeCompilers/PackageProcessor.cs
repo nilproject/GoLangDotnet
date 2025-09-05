@@ -3,17 +3,17 @@ using GoLang.StandardLibrary;
 
 namespace GoLangDotnet.NodeCompilers;
 
-internal class PackageBuilder
+internal class PackageProcessor
 {
-    private readonly FunctionBuilder _functionCompiler = new FunctionBuilder();
+    private readonly FunctionProcessor _functionCompiler = new();
 
-    public void Build(PackageContext package, ModuleBuilder moduleBuilder)
+    public void Build(PackageContext package, ScopesManager scopesManager, ModuleBuilder moduleBuilder)
     {
         foreach (var method in package.Functions)
         {
             if (method.Value.Ast != null)
             {
-                _functionCompiler.Build(method.Value, moduleBuilder);
+                _functionCompiler.Build(method.Value, scopesManager, moduleBuilder);
             }
         }
 

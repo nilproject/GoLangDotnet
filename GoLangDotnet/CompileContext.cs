@@ -55,11 +55,6 @@ internal record PackageContext(string Name)
             }
         }
     }
-
-    internal Type ResolveType(string resultTypeName)
-    {
-        throw new NotImplementedException();
-    }
 }
 
 internal record FileContext(string Name, PackageContext Package)
@@ -67,7 +62,7 @@ internal record FileContext(string Name, PackageContext Package)
     public Parser.TreeNode? Ast;
     public readonly Dictionary<string, PackageContext> Imports = [];
 
-    internal void AddFunction(MethodInfo methodInfo, string name, Parser.TreeNode? ast) 
+    internal void AddFunction(MethodInfo methodInfo, string name, Parser.TreeNode? ast)
         => Package.AddFunction(methodInfo, name, ast, this);
 }
 

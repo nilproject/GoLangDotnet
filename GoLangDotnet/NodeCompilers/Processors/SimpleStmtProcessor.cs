@@ -3,15 +3,15 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeCompilers.Expressions;
 
-internal class SimpleStmtBuilder : StatementBuilder
+internal class SimpleStmtProcessor : StatementProcessor
 {
     public override Type? Build(
         Parser.TreeNode treeNode,
         FunctionContext method,
-        List<Dictionary<string, Variable>?> scopeStack,
-        BuildersRepository builders,
+        ScopesManager entityResolver,
+        ProcessorsRepository builders,
         Type? expectedValueType)
     {
-        return builders.Build(treeNode.Children[0], method, scopeStack, expectedValueType);
+        return builders.Build(treeNode.Children[0], method, entityResolver, expectedValueType);
     }
 }

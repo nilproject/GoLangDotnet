@@ -24,3 +24,6 @@
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(float))]
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(double))]
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(decimal))]
+
+// string
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(string))]

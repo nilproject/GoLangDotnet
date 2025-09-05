@@ -3,12 +3,12 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeCompilers.Statements;
 
-internal abstract class StatementBuilder
+internal abstract class StatementProcessor
 {
     public abstract Type? Build(
         Parser.TreeNode treeNode, 
         FunctionContext method, 
-        List<Dictionary<string, Variable>?> scopeStack,
-        BuildersRepository builders,
+        ScopesManager entityResolver,
+        ProcessorsRepository builders,
         Type? expectedValueType);
 }

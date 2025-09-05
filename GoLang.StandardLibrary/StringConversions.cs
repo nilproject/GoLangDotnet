@@ -18,6 +18,8 @@ public class StringConversions
         return (@out, err);
     }
 
+    public static string Itoa(int i) => i.ToString(CultureInfo.InvariantCulture);
+
     public static (string @out, string? rem, Error? error) Unquote(string @in, bool unescape)
     {
         if (@in is null or "" || @in.Length < 2)

@@ -75,7 +75,8 @@ public class GoLangAssemblyBuilder
     {
         var assembly = new PersistedAssemblyBuilder(AssemblyName, _goLangStandardLibrary);
         var moduleBuilder = assembly.DefineDynamicModule(AssemblyName.FullName);
-        var packageCompiler = new PackageBuilder();
+        var packageCompiler = new PackageProcessor();
+        var scopesManager = new ScopesManager();
 
         foreach (var package in context.OwnPackages.Values)
         {
@@ -90,7 +91,7 @@ public class GoLangAssemblyBuilder
             packageCompiler.DefinePackageFunctions(package, moduleBuilder);
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.Build(package, moduleBuilder);
+            packageCompiler.Build(package, scopesManager, moduleBuilder);
 
         var entryPoint = context.OwnPackages.TryGetValue("main", out var pack)
                       && pack.Functions.TryGetValue("main", out var func)

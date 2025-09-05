@@ -3,17 +3,17 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeCompilers.Statements;
 
-internal class UnaryExprBuilder : StatementBuilder
+internal class UnaryExprProcessor : StatementProcessor
 {
     public override Type? Build(
         Parser.TreeNode treeNode,
         FunctionContext method,
-        List<Dictionary<string, Variable>?> scopeStack,
-        BuildersRepository builders,
+        ScopesManager entityResolver,
+        ProcessorsRepository builders,
         Type? expectedValueType)
     {
         if (treeNode.Children[0].FragmentName == "PrimaryExpr")
-            return builders.PrimaryExprBuilder.Build(treeNode.Children[0], method, scopeStack, builders, expectedValueType);
+            return builders.PrimaryExprProcessor.Build(treeNode.Children[0], method, entityResolver, builders, expectedValueType);
         else
             throw new NotImplementedException();
     }
