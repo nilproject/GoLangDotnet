@@ -1,8 +1,5 @@
-﻿using System;
-using System.Reflection;
+﻿using System.Reflection;
 using System.Reflection.Emit;
-using System.Security.AccessControl;
-using GoLang.StandardLibrary;
 using GoLangDotnet.NodeCompilers.Expressions;
 using NiL.PG;
 
@@ -102,4 +99,6 @@ internal class PrimaryExprProcessor : StatementProcessor
         else
             throw new NotImplementedException();
     }
+
+    public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors) => false;
 }

@@ -325,17 +325,17 @@ fragment IncDecStmt
     *Expression(Expression) *Op(incDecOp)
 
 fragment Assign_op
-    *op(add_op, mul_op)?
+    *op(add_op, mul_op)?=
 
 fragment Assignment
     *LeftExpression(ExpressionList) *assign_op(Assign_op) *RightExpression(ExpressionList)
 
 fragment SimpleStmt
-    *ExpressionStmt(Expression)
     *SendStmt(SendStmt)
     *IncDecStmt(IncDecStmt)
     *Assignment(Assignment)
     *ShortVarDecl(ShortVarDecl)
+    *ExpressionStmt(Expression)
 
 fragment ConstSpec
     *IdentifierList(IdentifierList) *Type(Type) = *ExpressionList(ExpressionList) *eol(eol)

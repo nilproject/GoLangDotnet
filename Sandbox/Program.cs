@@ -22,6 +22,7 @@ namespace Sandbox
         {
             FormattedIo.Print("Hello, world", "\n");
         }
+
         static void Main(string[] args)
         {
             var parser = new GoLangDotnet.GoLangParser();

@@ -1,10 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
+﻿using System.Diagnostics;
 using System.Reflection.Emit;
-using System.Text;
-using System.Threading.Tasks;
 using GoLangDotnet.NodeCompilers.Expressions;
 using GoLangDotnet.NodeCompilers.Statements;
 using NiL.PG;
@@ -34,4 +29,6 @@ internal class ReturnStmtProcessor : StatementProcessor
         (method.ClrMethodInfo as MethodBuilder)!.GetILGenerator().Emit(OpCodes.Ret);
         return null;
     }
+
+    public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors) => true;
 }

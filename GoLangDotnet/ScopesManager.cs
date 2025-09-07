@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Reflection.Metadata;
 using GoLang.StandardLibrary;
 using NiL.PG;
 
@@ -8,87 +9,128 @@ internal class ScopesManager()
 {
     public readonly List<(Dictionary<string, Variable>? Entities, FileContext? FileContext)> ScopeStack = [];
 
-    public object? ResolveEntity(Parser.TreeNode identifier) 
-        => resolveEntity(identifier, ScopeStack, null);
+    public object? ResolveEntity(Parser.TreeNode identifier, bool allowTuples = false)
+        => resolveEntity(identifier, ScopeStack, null, allowTuples);
 
-    public static object? ResolveEntity(Parser.TreeNode identifier, FileContext fileContext)
-        => resolveEntity(identifier, null, fileContext);
+    public static object? ResolveEntity(Parser.TreeNode identifier, FileContext fileContext, bool allowTuples = false)
+        => resolveEntity(identifier, null, fileContext, allowTuples);
 
     private static object? resolveEntity(
         Parser.TreeNode identifier,
-        List<(Dictionary<string, Variable>? Entities, FileContext? FileContext)>? scopeStack, 
-        FileContext? fileContext)
+        List<(Dictionary<string, Variable>? Entities, FileContext? FileContext)>? scopeStack,
+        FileContext? fileContext,
+        bool allowTuples = false)
     {
-        object? entity = null;
+        while (identifier.Value[0] == '(')
+            identifier = identifier.Children.Count == 1 ? identifier.Children[0] : identifier.Children[1];
 
-        for (var i = scopeStack is null ? 0 : scopeStack.Count - 1; i >= 0; i--)
+        if (identifier.FragmentName == "ParameterList")
         {
-            if (scopeStack?[i].Entities?.TryGetValue(identifier.Children[0].Value, out var variable) is true)
-            {
-                entity = variable;
-                break;
-            }
-
-            fileContext ??= scopeStack?[i].FileContext;
-
-            if (i == 0 && fileContext != null)
-            {
-                if (fileContext.Package.Functions.TryGetValue(identifier.Children[0].Value, out var function) is true)
+            var result = identifier
+                .Enumerate("[ParameterDecl]")
+                .SelectMany(x =>
                 {
-                    entity = function;
-                    break;
-                }
+                    var type = resolveEntity(x["Type"]!, scopeStack, fileContext, allowTuples)!;
+                    return x["[IdentifierList]"]!
+                        .Enumerate("[identifier]", "[NextIdentifier]\\[identifier]")
+                        .Select(identifier => new ParameterListItem(identifier.Value, (TypeInfo)type, x.Children[1].Value == "..."));
+                })
+                .ToArray();
 
-                if (fileContext.Imports.TryGetValue(identifier.Children[0].Value, out var importedPackage) is true)
-                {
-                    entity = importedPackage;
-                    break;
-                }
-            }
+            if (allowTuples)
+                return convertParametersListToTuple(result);
+
+            return result;
         }
-
-        if (entity is null)
+        else
         {
-            switch (identifier.Children[0].Value)
+            object? entity = null;
+            for (var i = scopeStack is null ? 0 : scopeStack.Count - 1; i >= 0; i--)
             {
-                case "string": entity = typeof(string); break;
-                default: return null;
+                if (scopeStack?[i].Entities?.TryGetValue(identifier.Children[0].Value, out var variable) is true)
+                {
+                    entity = variable;
+                    break;
+                }
+
+                fileContext ??= scopeStack?[i].FileContext;
+
+                if (i == 0 && fileContext != null)
+                {
+                    if (fileContext.Package.Functions.TryGetValue(identifier.Children[0].Value, out var function) is true)
+                    {
+                        entity = function;
+                        break;
+                    }
+
+                    if (fileContext.Imports.TryGetValue(identifier.Children[0].Value, out var importedPackage) is true)
+                    {
+                        entity = importedPackage;
+                        break;
+                    }
+                }
             }
+
+            if (entity is null)
+            {
+                switch (identifier.Value)
+                {
+                    case "string": entity = typeof(string); break;
+                    case "int": entity = typeof(int); break;
+                    default: return null;
+                }
+            }
+
+            const BindingFlags bindingFlags = BindingFlags.Static | BindingFlags.Public;
+
+            for (var ci = 1; ci < identifier.Children.Count; ci++)
+            {
+                if (identifier.Children[ci].FragmentName != "QualifiedIdent")
+                    break;
+
+                var key = identifier.Children[ci].Children[1].Value;
+
+                switch (entity)
+                {
+                    case TypeInfo typeInfo:
+                    {
+                        entity = typeInfo.GetProperty(key, bindingFlags)
+                              ?? typeInfo.GetField(key, bindingFlags)
+                              ?? typeInfo.GetNestedType(key, bindingFlags)
+                              ?? typeInfo.GetMethods(bindingFlags).Where(x => x.Name == key || x.GetCustomAttribute<GoLangAliasAttribute>()?.Alias == key).ToArray() as object;
+                        break;
+                    }
+
+                    case PackageContext package:
+                    {
+                        entity = (package.Variables.TryGetValue(key, out var variable) ? variable : null)
+                              ?? (package.Types.TryGetValue(key, out var type) ? type : null)
+                              ?? (package.Functions.TryGetValue(key, out var function) ? function : null as object);
+                        break;
+                    }
+
+                    default: throw new NotImplementedException();
+                }
+            }
+
+            return entity;
         }
+    }
 
-        const BindingFlags bindingFlags = BindingFlags.Static | BindingFlags.Public;
-
-        for (var ci = 1; ci < identifier.Children.Count; ci++)
+    private static Type convertParametersListToTuple(ParameterListItem[] prms)
+    {
+        switch (prms.Length)
         {
-            if (identifier.Children[ci].FragmentName != "QualifiedIdent")
-                break;
-
-            var key = identifier.Children[ci].Children[1].Value;
-
-            switch (entity)
-            {
-                case TypeInfo typeInfo:
-                {
-                    entity = typeInfo.GetProperty(key, bindingFlags)
-                          ?? typeInfo.GetField(key, bindingFlags)
-                          ?? typeInfo.GetNestedType(key, bindingFlags)
-                          ?? typeInfo.GetMethods(bindingFlags).Where(x => x.Name == key || x.GetCustomAttribute<GoLangAliasAttribute>()?.Alias == key).ToArray() as object;
-                    break;
-                }
-
-                case PackageContext package:
-                {
-                    entity = (package.Variables.TryGetValue(key, out var variable) ? variable : null)
-                          ?? (package.Types.TryGetValue(key, out var type) ? type : null)
-                          ?? (package.Functions.TryGetValue(key, out var function) ? function : null as object);
-                    break;
-                }
-
-                default: throw new NotImplementedException();
-            }
+            case 1: return prms[0].Type;
+            case 2: return typeof(Tuple<,>).MakeGenericType(prms[0].Type, prms[1].Type);
+            case 3: return typeof(Tuple<,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type);
+            case 4: return typeof(Tuple<,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type);
+            case 5: return typeof(Tuple<,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type);
+            case 6: return typeof(Tuple<,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type);
+            case 7: return typeof(Tuple<,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type);
+            case 8: return typeof(Tuple<,,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type, prms[7].Type);
+            default: throw new NotSupportedException("Tuples with more than 8 parameters not supported");
         }
-
-        return entity;
     }
 
     private record struct ScopeHandler(ScopesManager EntityResolver, int Count) : IDisposable

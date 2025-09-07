@@ -32,4 +32,24 @@ internal sealed class ProcessorsRepository
             default: throw new NotImplementedException();
         }
     }
+
+    internal bool CheckReturnPresence(Parser.TreeNode treeNode)
+    {
+        switch (treeNode.FragmentName)
+        {
+            case "ReturnStmt": return true;
+
+            case "Literal":
+            case "UnaryExpr":
+            case "PrimaryExpr":
+            case "Expression":
+            case "SimpleStmt":
+            case "StrictEqual":
+                return false;
+
+            case "Block": return BlockProcessor.CheckReturnPresence(treeNode, this);
+
+            default: throw new NotImplementedException();
+        }
+    }
 }

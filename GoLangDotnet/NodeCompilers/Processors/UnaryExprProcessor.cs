@@ -17,4 +17,6 @@ internal class UnaryExprProcessor : StatementProcessor
         else
             throw new NotImplementedException();
     }
+
+    public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors) => false;
 }

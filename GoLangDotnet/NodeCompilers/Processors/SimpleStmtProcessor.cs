@@ -14,4 +14,6 @@ internal class SimpleStmtProcessor : StatementProcessor
     {
         return builders.Build(treeNode.Children[0], method, entityResolver, expectedValueType);
     }
+
+    public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors) => false;
 }

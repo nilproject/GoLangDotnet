@@ -58,4 +58,6 @@ internal class LiteralProcessor : StatementProcessor
             default: throw new NotImplementedException();
         }
     }
+
+    public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors) => false;
 }

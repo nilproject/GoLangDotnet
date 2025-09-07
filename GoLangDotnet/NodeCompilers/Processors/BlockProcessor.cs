@@ -10,17 +10,33 @@ internal class BlockProcessor : StatementProcessor
         Parser.TreeNode treeNode,
         FunctionContext method,
         ScopesManager scopesManager,
-        ProcessorsRepository builders,
+        ProcessorsRepository processors,
         Type? expectedValueType)
     {
         using (scopesManager.NewScope())
-            foreach (var statement in treeNode.Enumerate("[Statement]"))
+            for (int i = 1; i < treeNode.Children.Count - 1; i++)
             {
-                var lastType = builders.Build(statement.Children[0], method, scopesManager, null);
+                var statement = treeNode.Children[i];
+                var lastType = processors.Build(statement.Children[0], method, scopesManager, null);
                 if (lastType != null && lastType != typeof(void))
                     (method.ClrMethodInfo as MethodBuilder)!.GetILGenerator().Emit(OpCodes.Pop);
             }
 
         return null;
+    }
+
+    public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors)
+    {
+        for (int i = treeNode.Children.Count - 1; i-- > 1;)
+        {
+            var statement = treeNode.Children[i];
+            if (statement.Children[0].FragmentName == "ReturnStmt")
+                return true;
+
+            if (processors.CheckReturnPresence(statement.Children[0]))
+                return true;
+        }
+
+        return false;
     }
 }
