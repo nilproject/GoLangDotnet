@@ -6,6 +6,14 @@ namespace Sandbox
 {
     internal static class Program
     {
+        static public void Test3()
+        {
+            var dec = 10m;
+            var i = (int)dec;
+
+            dec = (decimal)Environment.TickCount;
+        }
+
         static public async Task Test()
         {
             for (int i = 0; i < 10; i++)

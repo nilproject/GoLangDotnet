@@ -1,0 +1,42 @@
+﻿using System;
+using System.Reflection.Emit;
+
+namespace GoLangDotnet.Emitting;
+
+public record Constant(object? Value) : IEmitNode
+{
+    public Type? ResultType => Value?.GetType() ?? typeof(void);
+
+    public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    {
+        switch (Value)
+        {
+            case int num:
+                EmitHelpers.EmitPushConstant_I4(generator, num);
+                break;
+
+            case long num:
+                generator.Emit(OpCodes.Ldc_I8, num);
+                break;
+
+            case float num:
+                generator.Emit(OpCodes.Ldc_R4, num);
+                break;
+
+            case double num:
+                generator.Emit(OpCodes.Ldc_R8, num);
+                break;
+
+            case null:
+                generator.Emit(OpCodes.Ldnull);
+                break;
+
+            case string str:
+                var token = (methodBuilder.Module as ModuleBuilder)!.GetStringMetadataToken(str);
+                generator.Emit(OpCodes.Ldstr, token);
+                break;
+
+            default: throw new NotImplementedException();
+        }
+    }
+}

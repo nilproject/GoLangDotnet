@@ -1,18 +1,18 @@
 ﻿using System.Reflection.Emit;
 
-namespace GoLangDotnet.NodeCompilers;
+namespace GoLangDotnet.NodeProcessors;
 
-internal class PackageProcessor
+internal class PackageProcessor(ScopesManager scopesManager)
 {
-    private readonly FunctionProcessor _functionCompiler = new();
+    private readonly FunctionProcessor _functionCompiler = new(scopesManager, new(scopesManager));
 
-    public void Build(PackageContext package, ScopesManager scopesManager, ModuleBuilder moduleBuilder)
+    public void Build(PackageContext package, ModuleBuilder moduleBuilder)
     {
         foreach (var method in package.Functions)
         {
             if (method.Value.Ast != null)
             {
-                _functionCompiler.Build(method.Value, scopesManager, moduleBuilder);
+                _functionCompiler.Build(method.Value, moduleBuilder);
             }
         }
 

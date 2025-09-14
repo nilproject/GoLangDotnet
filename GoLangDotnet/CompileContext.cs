@@ -4,24 +4,20 @@ using NiL.PG;
 
 namespace GoLangDotnet;
 
-internal record Variable(string Name, PackageContext Package)
+internal record Variable(string Name, Type Type, PackageContext Package)
 {
     public bool IsReadonly;
     public FieldInfo? ClrFieldInfo;
     public PropertyInfo? ClrPropertyInfo;
+    public ParameterInfo? ClrParameterInfo;
+    public LocalBuilder? ClrLocalVariableInfo;
 }
 
-internal record FunctionContext(string Name, PackageContext Package, FileContext? File)
+internal record FunctionContext(string Name, PackageContext Package, FileContext? File, TypeContext? Type)
 {
     public Parser.TreeNode? Ast;
     public MethodInfo? ClrMethodInfo;
     public bool IsPublic => !string.IsNullOrWhiteSpace(Name) && char.ToUpper(Name[0]) == Name[0];
-}
-
-internal record MethodContext(string Name, TypeContext Type)
-{
-    public Parser.TreeNode? Ast;
-    public MethodInfo? ClrMethodInfo;
 }
 
 internal record TypeContext(string Name, PackageContext Package)
@@ -47,7 +43,7 @@ internal record PackageContext(string Name)
             var n = i == 0 ? name : name + "@" + i;
             if (!Functions.ContainsKey(n))
             {
-                Functions.Add(n, new FunctionContext(n, this, file) { ClrMethodInfo = methodInfo, Ast = ast });
+                Functions.Add(n, new FunctionContext(n, this, file, null) { ClrMethodInfo = methodInfo, Ast = ast });
                 return;
             }
         }

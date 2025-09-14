@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
 using System.Reflection.Emit;
 using GoLang.StandardLibrary;
-using GoLangDotnet.NodeCompilers;
+using GoLangDotnet.NodeProcessors;
 using NiL.PG;
 
 namespace GoLangDotnet;
@@ -68,8 +68,8 @@ public class GoLangAssemblyBuilder
     {
         var assembly = new PersistedAssemblyBuilder(AssemblyName, _goLangStandardLibrary);
         var moduleBuilder = assembly.DefineDynamicModule(AssemblyName.FullName);
-        var packageCompiler = new PackageProcessor();
         var scopesManager = new ScopesManager();
+        var packageCompiler = new PackageProcessor(scopesManager);
 
         foreach (var package in context.OwnPackages.Values)
         {
@@ -84,7 +84,7 @@ public class GoLangAssemblyBuilder
             packageCompiler.DefinePackageFunctions(package, moduleBuilder);
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.Build(package, scopesManager, moduleBuilder);
+            packageCompiler.Build(package, moduleBuilder);
 
         var entryPoint = context.OwnPackages.TryGetValue("main", out var pack)
                       && pack.Functions.TryGetValue("main", out var func)
@@ -100,13 +100,13 @@ public class GoLangAssemblyBuilder
         foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
         {
             var name = field.GetCustomAttribute<GoLangAliasAttribute>()?.Alias ?? field.Name;
-            package.Variables.Add(name, new Variable(name, package) { ClrFieldInfo = field });
+            package.Variables.Add(name, new Variable(name, field.FieldType, package) { ClrFieldInfo = field });
         }
 
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Static))
         {
             var name = property.GetCustomAttribute<GoLangAliasAttribute>()?.Alias ?? property.Name;
-            package.Variables.Add(name, new Variable(name, package) { ClrPropertyInfo = property });
+            package.Variables.Add(name, new Variable(name, property.PropertyType, package) { ClrPropertyInfo = property });
         }
 
         foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Static))

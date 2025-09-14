@@ -1,18 +1,13 @@
 ﻿using System.Reflection.Emit;
 using GoLang.StandardLibrary;
-using GoLangDotnet.NodeCompilers.Expressions;
+using GoLangDotnet.Emitting;
 using NiL.PG;
 
-namespace GoLangDotnet.NodeCompilers.Statements;
+namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class LiteralProcessor : StatementProcessor
+internal class LiteralProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
 {
-    public override Type? Build(
-        Parser.TreeNode treeNode,
-        FunctionContext method,
-        ScopesManager entityResolver,
-        ProcessorsRepository builders,
-        Type? expectedValueType)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
     {
         switch (treeNode.Children[0].FragmentName)
         {
@@ -24,13 +19,13 @@ internal class LiteralProcessor : StatementProcessor
                     {
                         var value = StringConversions.Unquote(treeNode.Children[0].Children[0].Value).str;
 
-                        var moduleBuilder = method.Package.ClrModule as ModuleBuilder;
-                        var stringId = moduleBuilder!.GetStringMetadataToken(value!);
+                        //var moduleBuilder = method.Package.ClrModule as ModuleBuilder;
+                        //var stringId = moduleBuilder!.GetStringMetadataToken(value!);
 
-                        var ilGenerator = ((MethodBuilder)method.ClrMethodInfo!).GetILGenerator();
-                        ilGenerator.Emit(OpCodes.Ldstr, stringId);
+                        //var ilGenerator = ((MethodBuilder)method.ClrMethodInfo!).GetILGenerator();
+                        //ilGenerator.Emit(OpCodes.Ldstr, stringId);
 
-                        return typeof(string);
+                        return [new Constant(value)];
                     }
 
                     case "int_lit":
@@ -40,16 +35,14 @@ internal class LiteralProcessor : StatementProcessor
                             case "decimal_lit":
                             {
                                 var value = int.Parse(treeNode.Value);
-                                var moduleBuilder = method.Package.ClrModule as ModuleBuilder;
-                                var ilGenerator = ((MethodBuilder)method.ClrMethodInfo!).GetILGenerator();
-                                EmitHelpers.EmitPushConstant_I4(ilGenerator, value);
-                                break;
+                                //var moduleBuilder = method.Package.ClrModule as ModuleBuilder;
+                                //var ilGenerator = ((MethodBuilder)method.ClrMethodInfo!).GetILGenerator();
+                                //EmitHelpers.EmitPushConstant_I4(ilGenerator, value);
+                                return [new Constant(value)];
                             }
 
                             default: throw new NotImplementedException();
                         }
-
-                        return typeof(int);
                     }
 
                     default: throw new NotImplementedException();

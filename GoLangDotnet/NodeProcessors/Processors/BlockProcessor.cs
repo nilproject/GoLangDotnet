@@ -1,28 +1,25 @@
 ﻿using System.Reflection.Emit;
-using GoLangDotnet.NodeCompilers.Expressions;
+using System.Xml.Linq;
+using GoLangDotnet.Emitting;
 using NiL.PG;
 
-namespace GoLangDotnet.NodeCompilers.Statements;
+namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class BlockProcessor : StatementProcessor
+internal class BlockProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
 {
-    public override Type? Build(
-        Parser.TreeNode treeNode,
-        FunctionContext method,
-        ScopesManager scopesManager,
-        ProcessorsRepository processors,
-        Type? expectedValueType)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
     {
         using (scopesManager.NewScope())
             for (int i = 1; i < treeNode.Children.Count - 1; i++)
             {
                 var statement = treeNode.Children[i];
-                var lastType = processors.Build(statement.Children[0], method, scopesManager, null);
-                if (lastType != null && lastType != typeof(void))
-                    (method.ClrMethodInfo as MethodBuilder)!.GetILGenerator().Emit(OpCodes.Pop);
-            }
+                var lastEmitNode = null as IEmitNode;
+                foreach (var node in processors.Build(statement.Children[0], method))
+                    yield return lastEmitNode = node;
 
-        return null;
+                if (lastEmitNode is not null && lastEmitNode?.ResultType != typeof(void))
+                    yield return new SingleOpcodeEmitNode(OpCodes.Pop);
+            }
     }
 
     public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors)

@@ -7,7 +7,13 @@ namespace GoLangDotnet;
 
 internal class ScopesManager()
 {
-    public readonly List<(Dictionary<string, Variable>? Entities, FileContext? FileContext)> ScopeStack = [];
+    public readonly List<(Dictionary<string, Variable>? Entities, FileContext? FileContext, FunctionContext? functionContext)> ScopeStack = [];
+
+    public (Dictionary<string, Variable>? Entities, FileContext? FileContext, FunctionContext? functionContext) Scope => ScopeStack.Count > 0 
+        ? ScopeStack[^1].Entities is null 
+            ? ScopeStack[^1] = ScopeStack[^1] with { Entities = [] } 
+            : ScopeStack[^1]
+        : throw new InvalidOperationException();
 
     public object? ResolveEntity(Parser.TreeNode identifier, bool allowTuples = false)
         => resolveEntity(identifier, ScopeStack, null, allowTuples);
@@ -17,7 +23,7 @@ internal class ScopesManager()
 
     private static object? resolveEntity(
         Parser.TreeNode identifier,
-        List<(Dictionary<string, Variable>? Entities, FileContext? FileContext)>? scopeStack,
+        List<(Dictionary<string, Variable>? Entities, FileContext? FileContext, FunctionContext? functionContext)>? scopeStack,
         FileContext? fileContext,
         bool allowTuples = false)
     {
@@ -30,7 +36,7 @@ internal class ScopesManager()
                 .Enumerate("[ParameterDecl]")
                 .SelectMany(x =>
                 {
-                    var type = resolveEntity(x["Type"]!, scopeStack, fileContext, allowTuples)!;
+                    var type = resolveEntity(x["Type"]!, scopeStack, fileContext, true)!;
                     return x["[IdentifierList]"]!
                         .Enumerate("[identifier]", "[NextIdentifier]\\[identifier]")
                         .Select(identifier => new ParameterListItem(identifier.Value, (TypeInfo)type, x.Children[1].Value == "..."));
@@ -45,9 +51,10 @@ internal class ScopesManager()
         else
         {
             object? entity = null;
+            var firstIdent = (identifier.Children.Count > 0 ? identifier.Children[0] : identifier).Value;
             for (var i = scopeStack is null ? 0 : scopeStack.Count - 1; i >= 0; i--)
             {
-                if (scopeStack?[i].Entities?.TryGetValue(identifier.Children[0].Value, out var variable) is true)
+                if (scopeStack?[i].Entities?.TryGetValue(firstIdent, out var variable) is true)
                 {
                     entity = variable;
                     break;
@@ -57,13 +64,13 @@ internal class ScopesManager()
 
                 if (i == 0 && fileContext != null)
                 {
-                    if (fileContext.Package.Functions.TryGetValue(identifier.Children[0].Value, out var function) is true)
+                    if (fileContext.Package.Functions.TryGetValue(firstIdent, out var function) is true)
                     {
                         entity = function;
                         break;
                     }
 
-                    if (fileContext.Imports.TryGetValue(identifier.Children[0].Value, out var importedPackage) is true)
+                    if (fileContext.Imports.TryGetValue(firstIdent, out var importedPackage) is true)
                     {
                         entity = importedPackage;
                         break;
@@ -144,9 +151,10 @@ internal class ScopesManager()
         }
     }
 
-    internal IDisposable NewScope(FileContext? file = null)
+    internal IDisposable NewScope(FileContext? file = null, FunctionContext? functionContext = null)
     {
-        ScopeStack.Add((null, file ?? (ScopeStack.Count == 0 ? null : ScopeStack[^1].FileContext)));
+        var lastScope = ScopeStack.Count == 0 ? default : ScopeStack[^1];
+        ScopeStack.Add((null, file ?? lastScope.FileContext, functionContext ?? lastScope.functionContext));
         return new ScopeHandler(this, ScopeStack.Count);
     }
 }
