@@ -6,29 +6,9 @@ namespace Sandbox
 {
     internal static class Program
     {
-        static public void Test3()
+        public static Tuple<int, int, int> Test()
         {
-            var dec = 10m;
-            var i = (int)dec;
-
-            dec = (decimal)Environment.TickCount;
-        }
-
-        static public async Task Test()
-        {
-            for (int i = 0; i < 10; i++)
-            {
-                Console.WriteLine(i);
-                await Task.Delay(10);
-                Console.WriteLine(i + " end");
-            }
-
-            Console.WriteLine("end");
-        }
-
-        static void Test2()
-        {
-            FormattedIo.Print("Hello, world", "\n");
+            return new Tuple<int, int, int>(1, 2, 3);
         }
 
         static void Main(string[] args)
@@ -46,13 +26,21 @@ namespace Sandbox
             try
             {
                 var newAssembly = Assembly.Load(memoryStream.GetBuffer());
-                newAssembly.GetType("main")!.GetMethod("main")!.Invoke(null, null);
+                var mainType = newAssembly.GetType("main")!;
+
+                var test0 = mainType.GetMethod("getStringWithNum")!.Invoke(null, [new int[0]]);
+                //var test1 = mainType.GetMethod("getStr")!.Invoke(null, [1, 2]);
+                //var test2 = mainType.GetMethod("testIn")!.Invoke(null, [1, 2, 3]);
+                //var test3 = mainType.GetMethod("tupleReturn")!.Invoke(null, []);
+
+                mainType.GetMethod("main")!.Invoke(null, null);
             }
             catch (Exception e)
             {
                 Console.WriteLine(e);
-                File.WriteAllBytes("output.dll", new ReadOnlySpan<byte>(memoryStream.GetBuffer(), 0, (int)memoryStream.Length));
             }
+
+            File.WriteAllBytes("output.dll", new ReadOnlySpan<byte>(memoryStream.GetBuffer(), 0, (int)memoryStream.Length));
         }
     }
 }

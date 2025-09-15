@@ -2,10 +2,14 @@
 
 import "fmt"
 
-func helloworld() string {
-	return "Hello World!!"
+func tupleReturn() (a, b int, c int) {
+	return 1, 2, 3
+}
+
+func testIn(a int, b []any) {
+	fmt.Print(a, b[0], b[1])
 }
 
 func main() {
-	fmt.Println(helloworld())
+	testIn(1, tupleReturn());
 }

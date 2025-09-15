@@ -1,5 +1,4 @@
 ﻿using System.Reflection;
-using System.Reflection.Metadata;
 using GoLang.StandardLibrary;
 using NiL.PG;
 
@@ -7,76 +6,38 @@ namespace GoLangDotnet;
 
 internal class ScopesManager()
 {
-    public readonly List<(Dictionary<string, Variable>? Entities, FileContext? FileContext, FunctionContext? functionContext)> ScopeStack = [];
+    public readonly List<(Dictionary<string, Variable> Entities, FileContext? FileContext, FunctionContext? functionContext)> ScopeStack = [];
 
-    public (Dictionary<string, Variable>? Entities, FileContext? FileContext, FunctionContext? functionContext) Scope => ScopeStack.Count > 0 
-        ? ScopeStack[^1].Entities is null 
-            ? ScopeStack[^1] = ScopeStack[^1] with { Entities = [] } 
+    public (Dictionary<string, Variable> Entities, FileContext? FileContext, FunctionContext? functionContext) Scope => ScopeStack.Count > 0
+        ? ScopeStack[^1].Entities is null
+            ? ScopeStack[^1] = ScopeStack[^1] with { Entities = [] }
             : ScopeStack[^1]
         : throw new InvalidOperationException();
 
-    public object? ResolveEntity(Parser.TreeNode identifier, bool allowTuples = false)
-        => resolveEntity(identifier, ScopeStack, null, allowTuples);
+    public object? ResolveEntity(Parser.TreeNode identifier)
+        => resolveEntity(identifier, this, null);
 
-    public static object? ResolveEntity(Parser.TreeNode identifier, FileContext fileContext, bool allowTuples = false)
-        => resolveEntity(identifier, null, fileContext, allowTuples);
+    public static object? ResolveEntity(Parser.TreeNode identifier, FileContext? fileContext)
+        => resolveEntity(identifier, null, fileContext);
 
     private static object? resolveEntity(
         Parser.TreeNode identifier,
-        List<(Dictionary<string, Variable>? Entities, FileContext? FileContext, FunctionContext? functionContext)>? scopeStack,
-        FileContext? fileContext,
-        bool allowTuples = false)
+        ScopesManager? scopesManager,
+        FileContext? fileContext)
     {
         while (identifier.Value[0] == '(')
             identifier = identifier.Children.Count == 1 ? identifier.Children[0] : identifier.Children[1];
 
         if (identifier.FragmentName == "ParameterList")
         {
-            var result = identifier
-                .Enumerate("[ParameterDecl]")
-                .SelectMany(x =>
-                {
-                    var type = resolveEntity(x["Type"]!, scopeStack, fileContext, true)!;
-                    return x["[IdentifierList]"]!
-                        .Enumerate("[identifier]", "[NextIdentifier]\\[identifier]")
-                        .Select(identifier => new ParameterListItem(identifier.Value, (TypeInfo)type, x.Children[1].Value == "..."));
-                })
-                .ToArray();
-
-            if (allowTuples)
-                return convertParametersListToTuple(result);
-
-            return result;
+            var result = Utils.EnumerateParametersList(identifier, scopesManager).ToArray();
+            return Utils.MakeTupleType(result);
         }
         else
         {
             object? entity = null;
             var firstIdent = (identifier.Children.Count > 0 ? identifier.Children[0] : identifier).Value;
-            for (var i = scopeStack is null ? 0 : scopeStack.Count - 1; i >= 0; i--)
-            {
-                if (scopeStack?[i].Entities?.TryGetValue(firstIdent, out var variable) is true)
-                {
-                    entity = variable;
-                    break;
-                }
-
-                fileContext ??= scopeStack?[i].FileContext;
-
-                if (i == 0 && fileContext != null)
-                {
-                    if (fileContext.Package.Functions.TryGetValue(firstIdent, out var function) is true)
-                    {
-                        entity = function;
-                        break;
-                    }
-
-                    if (fileContext.Imports.TryGetValue(firstIdent, out var importedPackage) is true)
-                    {
-                        entity = importedPackage;
-                        break;
-                    }
-                }
-            }
+            entity = resolveEntity(scopesManager, firstIdent);
 
             if (entity is null)
             {
@@ -124,20 +85,33 @@ internal class ScopesManager()
         }
     }
 
-    private static Type convertParametersListToTuple(ParameterListItem[] prms)
+    private static object? resolveEntity(ScopesManager? scopesManager, string entityName)
     {
-        switch (prms.Length)
+        FileContext? fileContext = null;
+        for (var i = scopesManager is null ? 0 : scopesManager.ScopeStack.Count - 1; i >= 0; i--)
         {
-            case 1: return prms[0].Type;
-            case 2: return typeof(Tuple<,>).MakeGenericType(prms[0].Type, prms[1].Type);
-            case 3: return typeof(Tuple<,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type);
-            case 4: return typeof(Tuple<,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type);
-            case 5: return typeof(Tuple<,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type);
-            case 6: return typeof(Tuple<,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type);
-            case 7: return typeof(Tuple<,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type);
-            case 8: return typeof(Tuple<,,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type, prms[7].Type);
-            default: throw new NotSupportedException("Tuples with more than 8 parameters not supported");
+            if (scopesManager?.ScopeStack[i].Entities?.TryGetValue(entityName, out var variable) is true)
+            {
+                return variable;
+            }
+
+            fileContext ??= scopesManager?.ScopeStack[i].FileContext;
+
+            if (i == 0 && fileContext != null)
+            {
+                if (fileContext.Package.Functions.TryGetValue(entityName, out var function) is true)
+                {
+                    return function;
+                }
+
+                if (fileContext.Imports.TryGetValue(entityName, out var importedPackage) is true)
+                {
+                    return importedPackage;
+                }
+            }
         }
+
+        return null;
     }
 
     private record struct ScopeHandler(ScopesManager EntityResolver, int Count) : IDisposable
@@ -157,4 +131,6 @@ internal class ScopesManager()
         ScopeStack.Add((null, file ?? lastScope.FileContext, functionContext ?? lastScope.functionContext));
         return new ScopeHandler(this, ScopeStack.Count);
     }
+
+    internal object? ResolveEntity(string name) => resolveEntity(this, name);
 }

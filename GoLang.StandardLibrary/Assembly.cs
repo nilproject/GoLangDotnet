@@ -1,9 +1,14 @@
 ﻿// base
+using GoLang.StandardLibrary;
+
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(object))]
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(void))]
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(ValueType))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(Nullable))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(Nullable<>))]
 
 // tuples
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(Tuple<int, Error>))]
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(Tuple<,>))]
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(Tuple<,,>))]
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(Tuple<,,,>))]
@@ -11,6 +16,13 @@
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(Tuple<,,,,,>))]
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(Tuple<,,,,,,>))]
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(Tuple<,,,,,,,>))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(ValueTuple<,>))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(ValueTuple<,,>))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(ValueTuple<,,,>))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(ValueTuple<,,,,>))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(ValueTuple<,,,,,>))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(ValueTuple<,,,,,,>))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(ValueTuple<,,,,,,,>))]
 
 // numerics
 [assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(byte))]

@@ -5,7 +5,7 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal abstract class StatementProcessor
 {
-    public abstract IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method);
+    public abstract IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function);
 
     public abstract bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors);
 }

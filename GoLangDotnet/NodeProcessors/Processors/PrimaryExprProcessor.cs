@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using GoLangDotnet.Emitting;
 using NiL.PG;
 
@@ -13,7 +14,6 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
 
         if (treeNode.Children[0].FragmentName == "Operand")
         {
-            var methodBuilder = method.ClrMethodInfo as MethodBuilder;
             switch (treeNode.Children[^1].Children[0].FragmentName)
             {
                 case "Arguments":
@@ -35,48 +35,77 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
 
                             if (parameters.Length > 0)
                             {
-                                if (parameters[^1].ParameterType.HasElementType && parameters[^1].GetCustomAttribute<ParamArrayAttribute>() != null)
+                                if (parameters[^1].ParameterType.HasElementType
+                                    && (parameters[^1].Member is not null && parameters[^1].GetCustomAttribute<ParamArrayAttribute>() != null
+                                        || (function.ClrMethodInfo.Attributes & (MethodAttributes)(1 << 30)) != 0))
                                 {
                                     var restParamElementType = parameters[^1].ParameterType.GetElementType()!;
                                     for (var i = 0; i < prms.Length; i++)
                                     {
                                         if (i < parameters.Length - 1)
                                         {
-                                            processors.Build(prms[i], method);
+                                            result.AddRange(processors.Build(prms[i], method));
+                                            if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
+                                            {
+                                                if (prms.Length != 1)
+                                                    throw new InvalidOperationException("Multiple value in single value context");
+
+                                                throw new NotImplementedException();
+                                            }
                                         }
                                         else
                                         {
                                             if (i == parameters.Length - 1)
                                                 result.Add(new NewArrayEmitNode(restParamElementType, prms.Length - i));
 
-                                            //generator.Emit(OpCodes.Dup);
-                                            //EmitHelpers.EmitPushConstant_I4(generator, i - (parameters.Length - 1));
+                                            result.Add(new SingleOpcodeEmitNode(OpCodes.Dup));
+                                            result.Add(new Constant(i - (parameters.Length - 1)));
+                                            result.AddRange(processors.Build(prms[i], method));
 
-                                            result.Add(new SetArrayValueEmitNode(
-                                                true,
-                                                processors.Build(prms[i], method).ToArray(),
-                                                [new Constant(i - (parameters.Length - 1))]));
+                                            if (restParamElementType != result[^1].ResultType)
+                                                result.AddRange(new ConvertEmitNode(result[^1].ResultType, restParamElementType));
 
-                                            //processors.Build(prms[i], method);
-
-                                            //EmitHelpers.EmitStoreArrayElem(generator, restParamElementType);
+                                            result.Add(new StoreArrayValueEmitNode(restParamElementType));
                                         }
                                     }
+
+                                    if (prms.Length < parameters.Length - 1)
+                                        throw new InvalidOperationException("Not enought arguments for function \"" + function.Name + "\"");
+                                    else if (prms.Length == parameters.Length - 1)
+                                        result.Add(new NewArrayEmitNode(restParamElementType, 0));
                                 }
                                 else
                                 {
                                     for (var i = 0; i < prms.Length; i++)
-                                        processors.Build(prms[i], method);
+                                    {
+                                        result.AddRange(processors.Build(prms[i], method));
+                                        if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
+                                        {
+                                            if (prms.Length != 1)
+                                                throw new InvalidOperationException("Multiple value in single value context");
+
+                                            if (result[^1].ResultType.IsValueType)
+                                            {
+                                                var fields = result[^1].ResultType.GetFields();
+                                                if (fields.Length != parameters.Length)
+                                                    throw new InvalidOperationException("Mismatch numbers of values");
+
+                                                result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.ParameterType)]));
+                                            }
+                                            else
+                                            {
+                                                var props = result[^1].ResultType.GetProperties();
+                                                if (props.Length != parameters.Length)
+                                                    throw new InvalidOperationException("Mismatch numbers of values");
+
+                                                result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.ParameterType)]));
+                                            }
+                                        }
+                                    }
                                 }
                             }
 
-                            result.Add(new DelegatedEmitNode(generator =>
-                            {
-                                if (function.ClrMethodInfo.IsStatic)
-                                    generator.EmitCall(OpCodes.Call, function.ClrMethodInfo!, null);
-                                else
-                                    generator.EmitCall(OpCodes.Callvirt, function.ClrMethodInfo!, null);
-                            }, function.ClrMethodInfo.ReturnType));
+                            result.Add(new CallEmitNode(function.ClrMethodInfo!));
 
                             return result;
                         }
@@ -93,41 +122,7 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
 
                     switch (entity)
                     {
-                        case Variable variable:
-                        {
-                            return [new DelegatedEmitNode(generator =>
-                            {
-                                if (variable.ClrLocalVariableInfo != null)
-                                {
-                                    //return [new DelegatedEmitNode(
-                                    //            generator => EmitHelpers.EmitLoadVar(generator, variable.ClrLocalVariableInfo), 
-                                    //            variable.ClrLocalVariableInfo.LocalType)];
-
-                                    EmitHelpers.EmitLoadVar(generator, variable.ClrLocalVariableInfo);
-
-                                    //if (expectedValueType != null && variable.ClrLocalVariableInfo.LocalType != expectedValueType)
-                                    //    EmitHelpers.EmitConvert(generator, variable.ClrLocalVariableInfo.LocalType, expectedValueType, true);
-
-                                    //return variable.ClrLocalVariableInfo.LocalType;
-                                }
-                                else if (variable.ClrParameterInfo != null)
-                                {
-                                    //return [new DelegatedEmitNode(
-                                    //            generator => EmitHelpers.EmitLoadArg(generator, variable.ClrParameterInfo),
-                                    //            variable.ClrParameterInfo.ParameterType)];
-
-                                    EmitHelpers.EmitLoadArg(generator, variable.ClrParameterInfo);
-
-                                    //if (expectedValueType != null && variable.ClrParameterInfo.ParameterType != expectedValueType)
-                                    //    EmitHelpers.EmitConvert(generator, variable.ClrParameterInfo.ParameterType, expectedValueType, true);
-
-                                    //return variable.ClrParameterInfo.ParameterType;
-                                }
-                                else
-                                    throw new NotImplementedException();
-                            }, variable.Type)];
-                        }
-
+                        case Variable variable: return [new LoadVariableEmitNode(variable)];
                         default: throw new NotImplementedException();
                     }
                 }

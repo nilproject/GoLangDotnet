@@ -1,6 +1,6 @@
 ﻿using System.Reflection.Emit;
 
-namespace GoLangDotnet.NodeProcessors;
+namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class PackageProcessor(ScopesManager scopesManager)
 {
@@ -23,9 +23,10 @@ internal class PackageProcessor(ScopesManager scopesManager)
     {
         foreach (var file in package.Files)
         {
+            using var _ = scopesManager.NewScope(file);
             foreach (var function in file.Ast!.Enumerate("[TopLevelDecl]/[FunctionDecl]"))
             {
-                _functionCompiler.DefineFileFunction(function, file);
+                _functionCompiler.DefineFileFunction(function);
             }
         }
     }

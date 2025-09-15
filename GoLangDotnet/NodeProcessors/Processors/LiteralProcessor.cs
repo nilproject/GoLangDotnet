@@ -1,5 +1,4 @@
-﻿using System.Reflection.Emit;
-using GoLang.StandardLibrary;
+﻿using GoLang.StandardLibrary;
 using GoLangDotnet.Emitting;
 using NiL.PG;
 

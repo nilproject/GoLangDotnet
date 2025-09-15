@@ -59,21 +59,141 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
                 expressionStack.Push(new(prevOperation.id, null, expressionStack.Pop(), operand));
             }
 
-            expressionStack.Push(new(Operation.None, [..processors.Build(rightAst.Children[0], method)], null, null));
+            expressionStack.Push(new(Operation.None, [.. processors.Build(rightAst.Children[0], method)], null, null));
             operationsStack.Push(_operatorInfo[op(rightAst.Children[1].Value)]);
 
             rightAst = rightAst.Children[2];
         }
 
-        var rightOperand = new ExpressionTreeNode(Operation.None, [..processors.Build(rightAst, method)], null, null);
+        var rightOperand = new ExpressionTreeNode(Operation.None, [.. processors.Build(rightAst, method)], null, null);
         while (operationsStack.Count > 0)
         {
             var prevOperation = operationsStack.Pop();
             rightOperand = new(prevOperation.id, null, expressionStack.Pop(), rightOperand);
         }
 
-        return [new ExpressionEmitNode(rightOperand)];
+        return [.. emitNodes(rightOperand)];
     }
 
     public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors) => false;
+
+    private static readonly MethodInfo _concat2MethodInfo
+        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(object), typeof(object)])!;
+    private static readonly MethodInfo _concat3MethodInfo
+        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(object), typeof(object), typeof(object)])!;
+    private static readonly MethodInfo _concat4MethodInfo
+        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(object), typeof(object), typeof(object), typeof(object)])!;
+    private static readonly MethodInfo _concatArrayMethodInfo
+        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(object[])])!;
+
+    private static IEnumerable<IEmitNode> emitNodes(ExpressionTreeNode expression)
+    {
+        if (expression.EmitNodes?.Count > 0)
+        {
+            foreach (var node in expression.EmitNodes)
+                yield return node;
+        }
+        else if (expression.Operation is Operation.Add
+                && expression.Type == typeof(string))
+        {
+            var partsCount = countConcatParts(expression);
+
+            if (partsCount > 4)
+            {
+                yield return new NewArrayEmitNode(typeof(string), partsCount);
+
+                foreach (var node in emitConcatParts(expression, true))
+                    yield return node;
+
+                yield return new CallEmitNode(_concatArrayMethodInfo);
+            }
+            else
+            {
+                foreach (var node in emitConcatParts(expression, false))
+                    yield return node;
+
+                var methodInfo = _concat2MethodInfo;
+                switch (partsCount)
+                {
+                    case 3: methodInfo = _concat3MethodInfo; break;
+                    case 4: methodInfo = _concat4MethodInfo; break;
+                }
+
+                yield return new CallEmitNode(methodInfo);
+            }
+
+            yield break;
+        }
+        else
+        {
+            foreach (var node in emitNodes(expression.Operand0!).Concat(emitNodes(expression.Operand1!)))
+                yield return node;
+        }
+
+        switch (expression.Operation)
+        {
+            case Operation.Add:
+                yield return new SingleOpcodeEmitNode(OpCodes.Add);
+                break;
+
+            case Operation.Equal:
+                yield return new SingleOpcodeEmitNode(OpCodes.Ceq);
+                break;
+
+            case Operation.None: break;
+
+            default: throw new NotImplementedException();
+        }
+    }
+
+    private static int countConcatParts(ExpressionTreeNode expressionTreeNode)
+    {
+        if (expressionTreeNode.Operation == Operation.Add
+            && expressionTreeNode.Operand0 is not null
+            && expressionTreeNode.Operand0.Type == typeof(string)
+            && expressionTreeNode.Operand1!.Type == typeof(string))
+        {
+            return countConcatParts(expressionTreeNode.Operand0)
+               + countConcatParts(expressionTreeNode.Operand1!);
+        }
+
+        return 1;
+    }
+
+    private static IEnumerable<IEmitNode> emitConcatParts(ExpressionTreeNode expressionTreeNode, bool withArray)
+    {
+        if (expressionTreeNode.Operand0 is not null)
+        {
+            if (expressionTreeNode.Operation == Operation.Add
+                && expressionTreeNode.Operand0.Type == typeof(string))
+            {
+                var nodes = emitConcatParts(expressionTreeNode.Operand0, withArray)
+                    .Concat(emitConcatParts(expressionTreeNode.Operand1!, withArray));
+
+                foreach (var node in nodes)
+                    yield return node;
+            }
+            else
+            {
+                foreach (var node in emitNodes(expressionTreeNode))
+                    yield return node;
+            }
+        }
+        else
+        {
+            if (withArray)
+            {
+                yield return new SingleOpcodeEmitNode(OpCodes.Dup);
+                yield return new Constant(0);
+            }
+
+            foreach (var node in expressionTreeNode.EmitNodes!)
+                yield return node;
+
+            if (withArray)
+            {
+                yield return new StoreArrayValueEmitNode(typeof(string));
+            }
+        }
+    }
 }

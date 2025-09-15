@@ -1,7 +1,8 @@
 ﻿using GoLangDotnet.Emitting;
+using GoLangDotnet.NodeProcessors.Processors;
 using NiL.PG;
 
-namespace GoLangDotnet.NodeProcessors.Processors;
+namespace GoLangDotnet.NodeProcessors;
 
 internal sealed class ProcessorsRepository
 {
@@ -13,6 +14,7 @@ internal sealed class ProcessorsRepository
     public readonly LiteralProcessor LiteralProcessor;
     public readonly ReturnStmtProcessor ReturnStmtProcessor;
     public readonly IfStmtProcessor IfStmtProcessor;
+    public readonly AssignmentProcessor AssignmentProcessor;
 
     public ProcessorsRepository(ScopesManager scopesManager)
     {
@@ -24,6 +26,7 @@ internal sealed class ProcessorsRepository
         LiteralProcessor = new(this, scopesManager);
         ReturnStmtProcessor = new(this, scopesManager);
         IfStmtProcessor = new(this, scopesManager);
+        AssignmentProcessor = new(this, scopesManager);
     }
 
     public IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function)
@@ -38,6 +41,7 @@ internal sealed class ProcessorsRepository
             case "Block": return BlockProcessor.Build(treeNode, function);
             case "ReturnStmt": return ReturnStmtProcessor.Build(treeNode, function);
             case "IfStmt": return IfStmtProcessor.Build(treeNode, function);
+            case "Assignment": return AssignmentProcessor.Build(treeNode, function);
             case "StrictEqual": return [];
             default: throw new NotImplementedException();
         }

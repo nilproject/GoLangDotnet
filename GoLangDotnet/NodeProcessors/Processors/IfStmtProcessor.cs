@@ -8,33 +8,51 @@ internal class IfStmtProcessor(ProcessorsRepository processors, ScopesManager sc
 {
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
     {
+        var result = Enumerable.Empty<IEmitNode>();
+
         var sttmnt = treeNode["SimpleStmt"];
         if (sttmnt is not null)
-            processors.Build(sttmnt, method);
+            result = result.Concat(processors.Build(sttmnt, method));
 
         var elseSttmnt = treeNode.Children[^1].FragmentName == "ElseStmt" ? treeNode.Children[^1] : null;
 
-        //var generator = (method.ClrMethodInfo as MethodBuilder)!.GetILGenerator();
-        //var exitLabel = generator.DefineLabel();
-        //var elseLabel = elseSttmnt is not null ? generator.DefineLabel() : exitLabel;
+        var exitLabel = new LabelEmitNode();
+        var elseLabel = elseSttmnt is not null ? new LabelEmitNode() : exitLabel;
 
-        processors.Build(treeNode["Expression"]!, method);
+        var condition = processors.Build(treeNode["Expression"]!, method).ToArray();
+        switch (condition[^1])
+        {
+            case SingleOpcodeEmitNode singleOpcode when singleOpcode.OpCode == OpCodes.Ceq:
+            {
+                condition[^1] = new SingleOpcodeEmitNode(OpCodes.Bne_Un_S, elseLabel);
+                result = result.Concat(condition);
+                break;
+            }
 
-        //generator.Emit(OpCodes.Brfalse_S, elseLabel);
+            default:
+                result = result
+                    .Concat(condition)
+                    .Concat([new SingleOpcodeEmitNode(OpCodes.Brfalse_S, elseLabel)]);
+                break;
+        }
 
-        processors.Build(treeNode["Block"]!, method);
+        result = result.Concat(processors.Build(treeNode["Block"]!, method));
 
         if (elseSttmnt is not null)
         {
-            //generator.Emit(OpCodes.Jmp, exitLabel);
-            //generator.MarkLabel(elseLabel);
-
-            processors.Build(treeNode["Else\\Block"]!, method);
+            result = result
+                .Concat([new SingleOpcodeEmitNode(OpCodes.Br, exitLabel), elseLabel])
+                .Concat(processors.Build(treeNode["Else\\Block"] ?? treeNode["Else\\IfStmt"]!, method));
         }
 
-        //generator.MarkLabel(exitLabel);
+        result = result.Concat([exitLabel]);
 
-        return null;
+#if DEBUG
+        var temp = result.ToArray();
+        return temp;
+#else
+        return result;
+#endif
     }
 
     public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors)

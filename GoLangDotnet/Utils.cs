@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Reflection;
 using NiL.PG;
 
 namespace GoLangDotnet;
@@ -7,13 +8,6 @@ internal static class Utils
 {
     public static IEnumerable<Parser.TreeNode> EnumerateExpressionList(Parser.TreeNode treeNode)
     {
-        //if (treeNode.Children[1].FragmentName == "ExpressionList")
-        //{
-        //    yield return treeNode.Children[1].Children[0];
-        //    treeNode = treeNode.Children[1];
-        //}
-        //else
-
         Debug.Assert(treeNode.Children[0].FragmentName == "Expression");
 
         yield return treeNode.Children[0];
@@ -22,6 +16,42 @@ internal static class Utils
         {
             if (treeNode.Children[i].FragmentName == "NextExpression")
                 yield return treeNode.Children[i].Children[1];
+        }
+    }
+
+    public static IEnumerable<ParameterListItem> EnumerateParametersList(
+        Parser.TreeNode treeNode,
+        ScopesManager? scopesManager)
+    {
+        return treeNode
+                .Enumerate("[ParameterList]\\[ParameterDecl]")
+                .SelectMany(x =>
+                {
+                    var type = scopesManager is not null
+                        ? scopesManager.ResolveEntity(x["Type"]!)!
+                        : ScopesManager.ResolveEntity(x["Type"]!, null)!;
+
+                    var prms = x["[IdentifierList]"]!
+                        .Enumerate("[identifier]", "[NextIdentifier]\\[identifier]")
+                        .Select(identifier => new ParameterListItem(identifier.Value, (TypeInfo)type, x.Children[1].Value == "..."));
+
+                    return prms;
+                });
+    }
+    
+    public static Type MakeTupleType(ParameterListItem[] prms)
+    {
+        switch (prms.Length)
+        {
+            case 1: return prms[0].Type;
+            case 2: return typeof(Tuple<,>).MakeGenericType(prms[0].Type, prms[1].Type);
+            case 3: return typeof(Tuple<,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type);
+            case 4: return typeof(Tuple<,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type);
+            case 5: return typeof(Tuple<,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type);
+            case 6: return typeof(Tuple<,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type);
+            case 7: return typeof(Tuple<,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type);
+            case 8: return typeof(Tuple<,,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type, prms[7].Type);
+            default: throw new NotSupportedException("Tuples with more than 8 parameters not supported");
         }
     }
 }

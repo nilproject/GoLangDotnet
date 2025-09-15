@@ -1,5 +1,3 @@
-﻿using System.Reflection;
+﻿namespace GoLangDotnet;
 
-namespace GoLangDotnet;
-
-internal record struct ParameterListItem(string Name, TypeInfo Type, bool Rest);
+internal record struct ParameterListItem(string Name, Type Type, bool Rest);

@@ -1,8 +1,5 @@
-﻿using System.Reflection;
-using System.Reflection.Emit;
+﻿using System.Diagnostics.Contracts;
 using GoLangDotnet.Emitting;
-using GoLangDotnet.NodeProcessors.Processors;
-using NiL.PG;
 
 namespace GoLangDotnet.Expressions;
 
@@ -89,77 +86,14 @@ internal class ExpressionTreeNode
             throw new InvalidOperationException("type mismatch (" + _operand0!.Type + ", " + _operand1!.Type + ")");
     }
 
-    //public void UnrollExpression(
-    //    List<IEmitNode> result,
-    //    Type? expectedType)
-    //{
-    //    if (Operand0 != null)
-    //    {
-    //        Operand0.UnrollExpression(result, Operand1!.GetResultType());
-    //        Operand1.UnrollExpression(result, Operand0.GetResultType());
-    //    }
-    //    else
-    //    {
-    //        EmitNodes[^1].ExpectedType = expectedType;
-    //        result.AddRange(EmitNodes);
-    //    }
-    //}
+    [Pure]
+    public override string ToString()
+    {
+        if (EmitNodes is { Count:>0 })
+        {
+            return EmitNodes[^1].ToString()!;
+        }
 
-    //private Type emitExpression(ILGenerator generator, ExpressionTreeNode expressionTree, Type? expectedType)
-    //{
-    //    Type? resultType = null;
-    //    if (expressionTree.Operand0 != null)
-    //    {
-    //        //var valueType = selectOperationType(expressionTree.Operation.Value)
-
-    //        resultType = selectOperationType(
-    //            expressionTree.Operation.Value,
-    //            emitExpression(generator, expressionTree.Operand0),
-    //            emitExpression(generator, expressionTree.Operand1));
-
-    //        emitOperation(generator, resultType, expressionTree.Operation.Value);
-    //    }
-    //    else
-    //    {
-
-    //    }
-    //}
-
-    //private static Type? selectOperationType(string operation, Type? leftType, Type? nextType)
-    //{
-    //    if (leftType == typeof(string) || nextType == typeof(string))
-    //    {
-    //        if (operation != "+")
-    //            throw new InvalidOperationException("Incompatible operation type");
-    //        return typeof(string);
-    //    }
-
-    //    if (_operatorInfo[op(operation)] is 1 or 2 or 3)
-    //    {
-    //        return typeof(bool);
-    //    }
-
-    //    throw new NotImplementedException();
-    //}
-
-    //private void emitOperation(ILGenerator generator, Type? operationType, string op)
-    //{
-    //    switch (op)
-    //    {
-    //        case "+":
-    //        {
-    //            if (operationType == typeof(string))
-    //            {
-    //                generator.EmitCall(OpCodes.Call, _concatMethodInfo, null);
-    //            }
-    //            else
-    //                throw new NotImplementedException();
-    //            break;
-    //        }
-
-    //        default: throw new NotImplementedException();
-    //    }
-    //}
-
-
+        return $"{Type} {Operation}({Operand0}, {Operand1})";
+    }
 }

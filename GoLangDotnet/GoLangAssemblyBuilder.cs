@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
 using System.Reflection.Emit;
 using GoLang.StandardLibrary;
-using GoLangDotnet.NodeProcessors;
+using GoLangDotnet.NodeProcessors.Processors;
 using NiL.PG;
 
 namespace GoLangDotnet;

@@ -6,8 +6,9 @@ namespace GoLangDotnet;
 
 internal static class EmitHelpers
 {
-    private static readonly MethodInfo WCSTRtoString = new Func<IntPtr, string>(Marshal.PtrToStringUni).Method;
-    private static readonly MethodInfo CSTRtoString = new Func<IntPtr, string>(Marshal.PtrToStringAnsi).Method;
+    private static readonly MethodInfo _wCSTRtoString = new Func<IntPtr, string>(Marshal.PtrToStringUni).Method;
+    private static readonly MethodInfo _cSTRtoString = new Func<IntPtr, string>(Marshal.PtrToStringAnsi).Method;
+    private static readonly Type _nullableType = typeof(Nullable<>);
 
     internal static bool Convertable(Type source, Type dest)
     {
@@ -50,17 +51,31 @@ internal static class EmitHelpers
             return dest;
         }
 
+        if (source.IsValueType && dest == _nullableType.MakeGenericType(source))
+        {
+            if (source.IsValueType)
+            {
+                generator.Emit(OpCodes.Box, source);
+                return dest;
+            }
+        }
+        else if (dest.IsValueType && source == _nullableType.MakeGenericType(dest))
+        {
+            generator.Emit(OpCodes.Unbox);
+            return dest;
+        }
+
         if (dest == typeof(string))
         {
             if (source == typeof(char*)) // wchar_t
             {
-                generator.Emit(OpCodes.Call, WCSTRtoString);
+                generator.Emit(OpCodes.Call, _wCSTRtoString);
                 return typeof(string);
             }
 
             if (source == typeof(byte*)) // char
             {
-                generator.Emit(OpCodes.Call, CSTRtoString);
+                generator.Emit(OpCodes.Call, _cSTRtoString);
                 return typeof(string);
             }
         }
@@ -140,7 +155,7 @@ internal static class EmitHelpers
         return false;
     }
 
-    internal static int sizeOf(Type type)
+    internal static int SizeOf(Type type)
     {
         switch (Type.GetTypeCode(type))
         {
@@ -199,20 +214,37 @@ internal static class EmitHelpers
             case 1: generator.Emit(OpCodes.Ldloc_1); break;
             case 2: generator.Emit(OpCodes.Ldloc_2); break;
             case 3: generator.Emit(OpCodes.Ldloc_3); break;
-            default: generator.Emit(OpCodes.Ldloc, variable); break;
+            default: generator.Emit(variable.LocalIndex < 256 ? OpCodes.Ldloc_S : OpCodes.Ldloc, variable); break;
+        }
+    }
+
+    internal static void EmitStoreVar(ILGenerator generator, LocalBuilder variable)
+    {
+        switch (variable.LocalIndex)
+        {
+            case 0: generator.Emit(OpCodes.Stloc_0); break;
+            case 1: generator.Emit(OpCodes.Stloc_1); break;
+            case 2: generator.Emit(OpCodes.Stloc_2); break;
+            case 3: generator.Emit(OpCodes.Stloc_3); break;
+            default: generator.Emit(variable.LocalIndex < 256 ? OpCodes.Stloc_S : OpCodes.Stloc, variable); break;
         }
     }
 
     internal static void EmitLoadArg(ILGenerator generator, ParameterInfo parameter)
     {
-        switch (parameter.Position)
+        switch (parameter.Position - 1)
         {
             case 0: generator.Emit(OpCodes.Ldarg_0); break;
             case 1: generator.Emit(OpCodes.Ldarg_1); break;
             case 2: generator.Emit(OpCodes.Ldarg_2); break;
             case 3: generator.Emit(OpCodes.Ldarg_3); break;
-            default: generator.Emit(OpCodes.Ldarg, parameter.Position); break;
+            default: generator.Emit(parameter.Position < 256 ? OpCodes.Ldarg_S : OpCodes.Ldarg, parameter.Position); break;
         }
+    }
+
+    internal static void EmitStoreArg(ILGenerator generator, ParameterInfo parameter)
+    {
+        generator.Emit(parameter.Position < 256 ? OpCodes.Starg_S : OpCodes.Starg, parameter.Position);
     }
 
     internal static void EmitStoreArrayElem(ILGenerator generator, Type targetItemType)
@@ -236,6 +268,26 @@ internal static class EmitHelpers
             case TypeCode.Single: generator.Emit(OpCodes.Stelem_R4); break;
             case TypeCode.Double: generator.Emit(OpCodes.Stelem_R8); break;
             default: generator.Emit(OpCodes.Stelem, targetItemType); break;
+        }
+    }
+
+    internal static void EmitCall(ILGenerator generator, MethodBase method)
+    {
+
+        switch (method)
+        {
+            case MethodInfo mi:
+                generator.EmitCall(
+                    method.IsStatic || method.DeclaringType!.IsValueType ? OpCodes.Call : OpCodes.Callvirt,
+                    mi,
+                    Type.EmptyTypes);
+                break;
+
+            case ConstructorInfo ci:
+                generator.Emit(OpCodes.Newobj, ci);
+                break;
+
+            default: throw new NotImplementedException();
         }
     }
 }
