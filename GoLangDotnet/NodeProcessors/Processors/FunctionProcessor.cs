@@ -18,13 +18,13 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
             var generator = methodBuilder.GetILGenerator();
 
             foreach (var prm in function.ClrMethodInfo!.GetParameters())
-                scopesManager.Scope.Entities!.Add(prm.Name!, new(prm.Name!, prm.ParameterType, function.Package) { ClrParameterInfo = prm });
+                scopesManager.Scope.Entities!.Add(prm.Name!, new(prm.Name!, prm.ParameterType, function) { ClrParameterInfo = prm });
 
             if (function.ClrMethodInfo.ReturnParameter?.Name != null)
             {
                 var prm = function.ClrMethodInfo.ReturnParameter;
                 var local = generator.DeclareLocal(prm.ParameterType);
-                scopesManager.Scope.Entities!.Add(prm.Name, new(prm.Name, prm.ParameterType, function.Package)
+                scopesManager.Scope.Entities!.Add(prm.Name, new(prm.Name, prm.ParameterType, function)
                 {
                     ClrParameterInfo = prm,
                     //ClrLocalVariableInfo = local
@@ -40,7 +40,7 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
                     {
                         scopesManager.Scope.Entities!.Add(
                             parameter.Name,
-                            new(parameter.Name, parameter.Type, function.Package)
+                            new(parameter.Name, parameter.Type, function)
                             {
                                 //ClrLocalVariableInfo = generator.DeclareLocal(parameter.Type)
                             });
@@ -48,7 +48,7 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
 
                     if (resultParameters.Length > 1)
                     {
-                        scopesManager.Scope.Entities!.Add("<temp_ret>", new("<temp_ret>", methodBuilder.ReturnType, function.Package));
+                        scopesManager.Scope.Entities!.Add("<temp_ret>", new("<temp_ret>", methodBuilder.ReturnType, function));
                     }
                 }
             }

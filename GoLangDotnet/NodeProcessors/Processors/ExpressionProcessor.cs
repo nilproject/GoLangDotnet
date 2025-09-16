@@ -88,10 +88,15 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
 
     private static IEnumerable<IEmitNode> emitNodes(ExpressionTreeNode expression)
     {
+        Type? operandType = null;
+
         if (expression.EmitNodes?.Count > 0)
         {
             foreach (var node in expression.EmitNodes)
+            {
+                operandType = node.ResultType;
                 yield return node;
+            }
         }
         else if (expression.Operation is Operation.Add
                 && expression.Type == typeof(string))
@@ -127,7 +132,10 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
         else
         {
             foreach (var node in emitNodes(expression.Operand0!).Concat(emitNodes(expression.Operand1!)))
+            {
+                operandType = node.ResultType;
                 yield return node;
+            }
         }
 
         switch (expression.Operation)
@@ -138,6 +146,26 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
 
             case Operation.Equal:
                 yield return new SingleOpcodeEmitNode(OpCodes.Ceq);
+                break;
+
+            case Operation.Less:
+                if (operandType == typeof(sbyte)
+                    || operandType == typeof(short)
+                    || operandType == typeof(int)
+                    || operandType == typeof(long)
+                    || operandType == typeof(float)
+                    || operandType == typeof(double))
+                {
+                    yield return new SingleOpcodeEmitNode(OpCodes.Clt);
+                }
+                else if (operandType == typeof(byte)
+                    || operandType == typeof(ushort)
+                    || operandType == typeof(uint)
+                    || operandType == typeof(ulong))
+                {
+                    yield return new SingleOpcodeEmitNode(OpCodes.Clt_Un);
+                }
+                else throw new InvalidOperationException("Unsupported operand type for operation " + expression.Operation);
                 break;
 
             case Operation.None: break;

@@ -100,13 +100,13 @@ public class GoLangAssemblyBuilder
         foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
         {
             var name = field.GetCustomAttribute<GoLangAliasAttribute>()?.Alias ?? field.Name;
-            package.Variables.Add(name, new Variable(name, field.FieldType, package) { ClrFieldInfo = field });
+            package.Variables.Add(name, new Variable(name, field.FieldType, null) { ClrFieldInfo = field });
         }
 
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Static))
         {
             var name = property.GetCustomAttribute<GoLangAliasAttribute>()?.Alias ?? property.Name;
-            package.Variables.Add(name, new Variable(name, property.PropertyType, package) { ClrPropertyInfo = property });
+            package.Variables.Add(name, new Variable(name, property.PropertyType, null) { ClrPropertyInfo = property });
         }
 
         foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Static))

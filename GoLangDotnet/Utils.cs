@@ -31,14 +31,18 @@ internal static class Utils
                         ? scopesManager.ResolveEntity(x["Type"]!)!
                         : ScopesManager.ResolveEntity(x["Type"]!, null)!;
 
-                    var prms = x["[IdentifierList]"]!
-                        .Enumerate("[identifier]", "[NextIdentifier]\\[identifier]")
+                    var prms = EnumerateIdentifiers(x["[IdentifierList]"]!)
                         .Select(identifier => new ParameterListItem(identifier.Value, (TypeInfo)type, x.Children[1].Value == "..."));
 
                     return prms;
                 });
     }
-    
+
+    public static IEnumerable<Parser.TreeNode> EnumerateIdentifiers(Parser.TreeNode astNode)
+    {
+        return astNode.Enumerate("[identifier]", "[NextIdentifier]\\[identifier]");
+    }
+
     public static Type MakeTupleType(ParameterListItem[] prms)
     {
         switch (prms.Length)

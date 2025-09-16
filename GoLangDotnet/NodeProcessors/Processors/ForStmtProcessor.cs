@@ -13,7 +13,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
         var exitLabel = new LabelEmitNode();
         var repeatLabel = new LabelEmitNode();
 
-        switch (treeNode.Children[1].FragmentName)
+        switch (treeNode.Children[1].Name)
         {
             case "ForClause":
             {
@@ -22,6 +22,8 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                 var init = forClause["InitStmt"];
                 if (init is not null)
                     result.AddRange(processors.Build(init, method));
+
+                result.Add(repeatLabel);
 
                 var condition = forClause["Condition"];
                 if (condition is not null)
@@ -33,14 +35,22 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                 if (post is not null)
                     result.AddRange(processors.Build(post, method));
 
+                result.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
+                result.Add(exitLabel);
+
                 break;
             }
 
             case "Condition":
             {
+                result.Add(repeatLabel);
+
                 addCondition(method, result, exitLabel, treeNode["Condition"]!);
 
                 result.AddRange(processors.Build(treeNode["Block"]!, method));
+
+                result.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
+                result.Add(exitLabel);
 
                 break;
             }
@@ -53,9 +63,6 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
 
             default: throw new NotImplementedException();
         }
-
-        result.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
-        result.Add(exitLabel);
 
         return result;
     }

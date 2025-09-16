@@ -15,18 +15,17 @@ internal sealed class ProcessorsRepository
     public readonly ReturnStmtProcessor ReturnStmtProcessor;
     public readonly IfStmtProcessor IfStmtProcessor;
     public readonly AssignmentProcessor AssignmentProcessor;
+    public readonly ForStmtProcessor ForStmtProcessor;
+    public readonly ShortVarDeclProcessor ShortVarDeclProcessor;
+    public readonly IncDecStmtProcessor IncDecStmtProcessor;
 
+#pragma warning disable CS8618
     public ProcessorsRepository(ScopesManager scopesManager)
+#pragma warning restore CS8618
     {
-        BlockProcessor = new(this, scopesManager);
-        SimpleStmtProcessor = new(this, scopesManager);
-        ExpressionProcessor = new(this, scopesManager);
-        PrimaryExprProcessor = new(this, scopesManager);
-        UnaryExprProcessor = new(this, scopesManager);
-        LiteralProcessor = new(this, scopesManager);
-        ReturnStmtProcessor = new(this, scopesManager);
-        IfStmtProcessor = new(this, scopesManager);
-        AssignmentProcessor = new(this, scopesManager);
+        object[] prms = [this, scopesManager];
+        foreach(var field in typeof(ProcessorsRepository).GetFields())
+            field.SetValue(this, Activator.CreateInstance(field.FieldType, prms));
     }
 
     public IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function)
@@ -42,6 +41,9 @@ internal sealed class ProcessorsRepository
             case "ReturnStmt": return ReturnStmtProcessor.Build(treeNode, function);
             case "IfStmt": return IfStmtProcessor.Build(treeNode, function);
             case "Assignment": return AssignmentProcessor.Build(treeNode, function);
+            case "ForStmt": return ForStmtProcessor.Build(treeNode, function);
+            case "ShortVarDecl": return ShortVarDeclProcessor.Build(treeNode, function);
+            case "IncDecStmt": return IncDecStmtProcessor.Build(treeNode, function);
             case "StrictEqual": return [];
             default: throw new NotImplementedException();
         }
