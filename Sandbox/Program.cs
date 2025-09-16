@@ -28,7 +28,7 @@ namespace Sandbox
                 var newAssembly = Assembly.Load(memoryStream.GetBuffer());
                 var mainType = newAssembly.GetType("main")!;
 
-                var test0 = mainType.GetMethod("getStringWithNum")!.Invoke(null, [new int[0]]);
+                //var test0 = mainType.GetMethod("getStringWithNum")!.Invoke(null, [new int[0]]);
                 //var test1 = mainType.GetMethod("getStr")!.Invoke(null, [1, 2]);
                 //var test2 = mainType.GetMethod("testIn")!.Invoke(null, [1, 2, 3]);
                 //var test3 = mainType.GetMethod("tupleReturn")!.Invoke(null, []);
@@ -38,9 +38,8 @@ namespace Sandbox
             catch (Exception e)
             {
                 Console.WriteLine(e);
+                File.WriteAllBytes("output.dll", new ReadOnlySpan<byte>(memoryStream.GetBuffer(), 0, (int)memoryStream.Length));
             }
-
-            File.WriteAllBytes("output.dll", new ReadOnlySpan<byte>(memoryStream.GetBuffer(), 0, (int)memoryStream.Length));
         }
     }
 }

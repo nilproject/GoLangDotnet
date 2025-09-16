@@ -443,7 +443,8 @@ fragment RangeClause
     *IdentifierList(IdentifierList) := range *Expression(Expression)
 
 fragment ForStmt
-    for *ForClause(ForClause)? *Block(Block)
+    for *Block(Block)
+    for *ForClause(ForClause) *Block(Block)
     for *Condition(Expression) *Block(Block)
     for *RangeClause(RangeClause) *Block(Block)
 

@@ -2,7 +2,7 @@
 
 import "fmt"
 import "strconv"
-import "debug"
+//import "debug"
 
 func simplePrint(a int, b int){
 	fmt.Print(a, b);
@@ -12,8 +12,9 @@ func tupleReturn() (a, b int, c int) {
 	return 1, 2, 3
 }
 
+/* comment */
 func getStringWithNum(a ... int) (string) {
-	debug.Break();
+	//debug.Break();
 	return "test" + strconv.Itoa(1);
 }
 
@@ -32,6 +33,7 @@ func testIn(a, b, c int) {
 }
 
 func main() {
-	fmt.Print("test");
-	testIn(tupleReturn());
+	for i := 0; i < 10; i++ {
+		fmt.Print(i);
+	}
 }

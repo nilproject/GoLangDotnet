@@ -78,13 +78,13 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
     public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors) => false;
 
     private static readonly MethodInfo _concat2MethodInfo
-        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(object), typeof(object)])!;
+        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(string), typeof(string)])!;
     private static readonly MethodInfo _concat3MethodInfo
-        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(object), typeof(object), typeof(object)])!;
+        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(string), typeof(string), typeof(string)])!;
     private static readonly MethodInfo _concat4MethodInfo
-        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(object), typeof(object), typeof(object), typeof(object)])!;
+        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(string), typeof(string), typeof(string), typeof(string)])!;
     private static readonly MethodInfo _concatArrayMethodInfo
-        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(object[])])!;
+        = typeof(string).GetMethod("Concat", BindingFlags.Public | BindingFlags.Static, [typeof(string[])])!;
 
     private static IEnumerable<IEmitNode> emitNodes(ExpressionTreeNode expression)
     {

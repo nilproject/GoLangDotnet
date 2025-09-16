@@ -290,4 +290,24 @@ internal static class EmitHelpers
             default: throw new NotImplementedException();
         }
     }
+
+    internal static OpCode? AlternateComapreOpcodeToBranchOpcode(OpCode opCode)
+    {
+        if (OpCodes.Ceq.Value == opCode.Value)
+            return OpCodes.Bne_Un_S;
+        
+        if (OpCodes.Clt.Value == opCode.Value)
+            return OpCodes.Bge_S;
+
+        if (OpCodes.Cgt.Value == opCode.Value)
+            return OpCodes.Ble_S;
+
+        if (OpCodes.Clt_Un.Value == opCode.Value)
+            return OpCodes.Bge_Un_S;
+
+        if (OpCodes.Cgt_Un.Value == opCode.Value)
+            return OpCodes.Ble_Un_S;
+
+        return null;
+    }
 }
