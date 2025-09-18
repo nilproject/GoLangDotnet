@@ -9,7 +9,7 @@ internal class BlockProcessor(ProcessorsRepository processors, ScopesManager sco
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
     {
         using (scopesManager.NewScope())
-            for (int i = 1; i < treeNode.Children.Count - 1; i++)
+            for (int i = 1; i < treeNode.Children.Length - 1; i++)
             {
                 var statement = treeNode.Children[i];
                 var lastEmitNode = null as IEmitNode;
@@ -23,7 +23,7 @@ internal class BlockProcessor(ProcessorsRepository processors, ScopesManager sco
 
     public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors)
     {
-        for (int i = treeNode.Children.Count - 1; i-- > 1;)
+        for (int i = treeNode.Children.Length - 1; i-- > 1;)
         {
             var statement = treeNode.Children[i];
             if (statement.Children[0].FragmentName == "ReturnStmt")

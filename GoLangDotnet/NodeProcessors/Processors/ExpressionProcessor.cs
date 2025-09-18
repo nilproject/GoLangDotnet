@@ -43,13 +43,13 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
 
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
     {
-        if (treeNode.Children.Count is 1 && treeNode.Children[0].FragmentName is "UnaryExpr")
+        if (treeNode.Children.Length == 1 && treeNode.Children[0].FragmentName is "UnaryExpr")
             return processors.Build(treeNode.Children[0], method);
 
         var operationsStack = new Stack<(Operation id, byte priority)>();
         var expressionStack = new Stack<ExpressionTreeNode>();
         var rightAst = treeNode;
-        while (rightAst.Children.Count > 1)
+        while (rightAst.Children.Length > 1)
         {
             var currentOpGroup = _operatorInfo[op(rightAst.Children[1].Value)].priority;
             while (operationsStack.Count > 0 && operationsStack.Peek().priority >= currentOpGroup)

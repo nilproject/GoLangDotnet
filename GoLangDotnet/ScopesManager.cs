@@ -26,7 +26,7 @@ internal class ScopesManager()
         FileContext? fileContext)
     {
         while (identifier.Value[0] == '(')
-            identifier = identifier.Children.Count == 1 ? identifier.Children[0] : identifier.Children[1];
+            identifier = identifier.Children.Length == 1 ? identifier.Children[0] : identifier.Children[1];
 
         if (identifier.FragmentName == "ParameterList")
         {
@@ -36,7 +36,7 @@ internal class ScopesManager()
         else
         {
             object? entity = null;
-            var firstIdent = (identifier.Children.Count > 0 ? identifier.Children[0] : identifier).Value;
+            var firstIdent = (identifier.Children.Length > 0 ? identifier.Children[0] : identifier).Value;
             entity = resolveEntity(scopesManager, firstIdent);
 
             if (entity is null)
@@ -51,7 +51,7 @@ internal class ScopesManager()
 
             const BindingFlags bindingFlags = BindingFlags.Static | BindingFlags.Public;
 
-            for (var ci = 1; ci < identifier.Children.Count; ci++)
+            for (var ci = 1; ci < identifier.Children.Length; ci++)
             {
                 if (identifier.Children[ci].FragmentName != "QualifiedIdent")
                     break;

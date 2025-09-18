@@ -24,7 +24,7 @@ internal class IfStmtProcessor(ProcessorsRepository processors, ScopesManager sc
         {
             case SingleOpcodeEmitNode singleOpcode when singleOpcode.OpCode == OpCodes.Ceq:
             {
-                condition[^1] = new SingleOpcodeEmitNode(OpCodes.Bne_Un_S, elseLabel);
+                condition[^1] = new SingleOpcodeEmitNode(OpCodes.Bne_Un, elseLabel);
                 result = result.Concat(condition);
                 break;
             }
@@ -32,7 +32,7 @@ internal class IfStmtProcessor(ProcessorsRepository processors, ScopesManager sc
             default:
                 result = result
                     .Concat(condition)
-                    .Concat([new SingleOpcodeEmitNode(OpCodes.Brfalse_S, elseLabel)]);
+                    .Concat([new SingleOpcodeEmitNode(OpCodes.Brfalse, elseLabel)]);
                 break;
         }
 

@@ -2,7 +2,7 @@
 
 import "fmt"
 import "strconv"
-//import "debug"
+import "debug"
 
 func simplePrint(a int, b int){
 	fmt.Print(a, b);
@@ -38,4 +38,15 @@ func main() {
 		fmt.Print(i)
 		i++
 	}
+
+	fmt.Print("\n");
+
+	debug.Break();
+
+	s := "abcd"
+	for index, c := range s {
+		fmt.Print(index, ":", c, "\n")
+	}
 }
+
+

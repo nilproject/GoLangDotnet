@@ -23,7 +23,7 @@ public class GoLangParser
         if (v.Contains("//") || v.Contains("/*"))
             v = removeComments(v);
 
-        return _parser.Parse(v);
+        return _parser.Parse(v).Single();
     }
 
     [SkipLocalsInit]

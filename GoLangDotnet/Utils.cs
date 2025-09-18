@@ -12,7 +12,7 @@ internal static class Utils
 
         yield return treeNode.Children[0];
 
-        for (int i = 1; i < treeNode.Children.Count; i++)
+        for (int i = 1; i < treeNode.Children.Length; i++)
         {
             if (treeNode.Children[i].FragmentName == "NextExpression")
                 yield return treeNode.Children[i].Children[1];
@@ -48,13 +48,13 @@ internal static class Utils
         switch (prms.Length)
         {
             case 1: return prms[0].Type;
-            case 2: return typeof(Tuple<,>).MakeGenericType(prms[0].Type, prms[1].Type);
-            case 3: return typeof(Tuple<,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type);
-            case 4: return typeof(Tuple<,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type);
-            case 5: return typeof(Tuple<,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type);
-            case 6: return typeof(Tuple<,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type);
-            case 7: return typeof(Tuple<,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type);
-            case 8: return typeof(Tuple<,,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type, prms[7].Type);
+            case 2: return typeof(ValueTuple<,>).MakeGenericType(prms[0].Type, prms[1].Type);
+            case 3: return typeof(ValueTuple<,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type);
+            case 4: return typeof(ValueTuple<,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type);
+            case 5: return typeof(ValueTuple<,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type);
+            case 6: return typeof(ValueTuple<,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type);
+            case 7: return typeof(ValueTuple<,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type);
+            case 8: return typeof(ValueTuple<,,,,,,,>).MakeGenericType(prms[0].Type, prms[1].Type, prms[2].Type, prms[3].Type, prms[4].Type, prms[5].Type, prms[6].Type, prms[7].Type);
             default: throw new NotSupportedException("Tuples with more than 8 parameters not supported");
         }
     }

@@ -18,10 +18,10 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
             {
                 case "Arguments":
                 {
-                    if (treeNode.Children.Count != 2)
+                    if (treeNode.Children.Length != 2)
                         throw new InvalidOperationException("Calling of function result is not allowed");
 
-                    var prms = treeNode.Children[1].Children[0].Children.Count == 2
+                    var prms = treeNode.Children[1].Children[0].Children.Length == 2
                         ? []
                         : Utils.EnumerateExpressionList(treeNode.Children[1].Children[0].Children[1]).ToArray();
 

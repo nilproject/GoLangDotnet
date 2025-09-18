@@ -328,7 +328,7 @@ fragment Assign_op
     *op(add_op, mul_op)?=
 
 fragment Assignment
-    *LeftExpression(ExpressionList) *assign_op(Assign_op) *RightExpression(ExpressionList)
+    *LeftExpression(ExpressionList) *assign_op(Assign_op) *RightExpression(ExpressionList) *eol(eol)
 
 fragment SimpleStmt
     *SendStmt(SendStmt)
@@ -385,11 +385,11 @@ fragment LabeledStmt
     *Label(identifier) : *Statement(Statement)
 
 fragment GoStmt
-    go *Expression(Expression)
+    go *Expression(Expression) *eol(eol)
 
 fragment ReturnStmt
     return *eol(eol)
-    return *Expressions(ExpressionList)
+    return *Expressions(ExpressionList) *eol(eol)
 
 fragment BreakStmt
     break *eol(eol)
@@ -444,9 +444,9 @@ fragment RangeClause
 
 fragment ForStmt
     for *Block(Block)
+    for *RangeClause(RangeClause) *Block(Block)
     for *ForClause(ForClause) *Block(Block)
     for *Condition(Expression) *Block(Block)
-    for *RangeClause(RangeClause) *Block(Block)
 
 fragment DeferStmt
     defer *Expression(Expression)
