@@ -10,9 +10,9 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
 {
-    private static readonly MethodInfo _moveNextMethod = typeof(IEnumerator).GetMethod(nameof(IEnumerator.MoveNext))!;
-    private static readonly PropertyInfo _currentProp = typeof(IEnumerator).GetProperty(nameof(IEnumerator.Current))!;
-    private static readonly MethodInfo _disposeMethod = typeof(IDisposable).GetMethod(nameof(IDisposable.Dispose))!;
+    private static readonly MethodInfo _baseMoveNextMethod = typeof(IEnumerator).GetMethod(nameof(IEnumerator.MoveNext))!;
+    private static readonly PropertyInfo _baseCurrentProp = typeof(IEnumerator).GetProperty(nameof(IEnumerator.Current))!;
+    private static readonly MethodInfo _baseDisposeMethod = typeof(IDisposable).GetMethod(nameof(IDisposable.Dispose))!;
 
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
     {
@@ -70,94 +70,119 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
 
                 var assignmentToNewVars = rangeClouse[":="] is not null;
 
+                var receivers = assignmentToNewVars
+                    ? Utils.EnumerateIdentifiers(rangeClouse.Children[0]).ToArray()
+                    : Utils.EnumerateExpressionList(rangeClouse.Children[0]).ToArray();
+
+                MethodInfo? getEnumMethod = null;
+
                 if (result[^1].ResultType == typeof(string))
                 {
-                    var getEnumMethod = typeof(InternalFunctions).GetMethod(nameof(InternalFunctions.GetStringEnumerator))!;
-
-                    var enumValueType = getEnumMethod.ReturnType.GetProperty(nameof(IEnumerator.Current))!.PropertyType;
-                    var isTuple = enumValueType.GetInterfaces().Contains(typeof(ITuple));
-
-                    var targetTypes = isTuple
-                        ? enumValueType.GetGenericArguments()
-                        : [enumValueType];
-
-                    var enumeratorVar = new Variable("<string_enum>", getEnumMethod.ReturnType, method);
-                    result.Add(new CallEmitNode(getEnumMethod));
-                    result.Add(new StoreVariableEmitNode(enumeratorVar));
-
-                    using (var tryFinallyScope = TryCatchFinallyBlockEmitNode.Scope(result))
+                    if (receivers.Length == 2)
+                        getEnumMethod = typeof(InternalFunctions).GetMethod(nameof(InternalFunctions.GetStringEnumerator))!;
+                    else
                     {
-                        result.Add(repeatLabel);
+                        result.Add(new PropertyEmitNode(typeof(string).GetProperty(nameof(string.Length))!, PropertyEmitMode.Get));
+                        getEnumMethod = typeof(InternalFunctions).GetMethod(nameof(InternalFunctions.GetIntEnumerator))!;
+                    }
+                }
+                else if (result[^1].ResultType == typeof(int))
+                {
+                    getEnumMethod = typeof(InternalFunctions).GetMethod(nameof(InternalFunctions.GetIntEnumerator))!;
+                }
+                else
+                    throw new NotImplementedException();
 
-                        result.Add(new LoadVariableEmitNode(enumeratorVar));
-                        result.Add(new CallEmitNode(_moveNextMethod));
+                var moveNextMethod = getEnumMethod.ReturnType.GetMethod(nameof(IEnumerator.MoveNext))! ?? _baseMoveNextMethod;
+                var currentProp = getEnumMethod.ReturnType.GetProperty(nameof(IEnumerator.Current))! ?? _baseCurrentProp;
 
-                        result.Add(new SingleOpcodeEmitNode(OpCodes.Brfalse, exitLabel));
+                var isKvp = currentProp!.PropertyType.IsConstructedGenericType && currentProp!.PropertyType.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);
+                var isTuple = currentProp!.PropertyType.GetInterfaces().Contains(typeof(ITuple));
 
-                        result.Add(new LoadVariableEmitNode(enumeratorVar));
-                        result.Add(new CallEmitNode(_currentProp.GetMethod!));
+                var targetTypes = isTuple || isKvp
+                    ? currentProp!.PropertyType.GetGenericArguments()
+                    : [currentProp!.PropertyType];
 
-                        if (assignmentToNewVars)
-                        {
-                            var identifiers = Utils.EnumerateIdentifiers(rangeClouse.Children[0]).ToArray();
+                var enumVarName = "<enumerator>" + getEnumMethod.ReturnType.FullName;
+                var enumeratorVar =
+                    scopesManager.ResolveEntity(enumVarName) as Variable
+                    ?? (scopesManager.Scope.Entities[enumVarName] = new Variable(enumVarName, getEnumMethod.ReturnType, method));
+                result.Add(new CallEmitNode(getEnumMethod));
+                result.Add(new StoreVariableEmitNode(enumeratorVar));
 
-                            if (identifiers.Length == 1)
-                            {
-                                if (isTuple)
-                                {
-                                    extractValueFromTuple(result, enumValueType, 0);
-                                }
+                using (var tryFinallyScope = TryCatchFinallyBlockEmitNode.Scope(result))
+                {
+                    result.Add(repeatLabel);
 
-                                var variable = new Variable(identifiers[0].Value, targetTypes[0], method);
-                                result.Add(new StoreVariableEmitNode(variable));
-                            }
-                            else if (identifiers.Length == 2)
-                            {
-                                result.Add(new SingleOpcodeEmitNode(OpCodes.Dup));
+                    result.Add(new LoadVariableEmitNode(enumeratorVar, getEnumMethod.ReturnType.IsValueType));
+                    result.Add(new CallEmitNode(moveNextMethod));
 
-                                if (isTuple)
-                                {
-                                    extractValueFromTuple(result, enumValueType, 0);
-                                }
+                    result.Add(new SingleOpcodeEmitNode(OpCodes.Brfalse, exitLabel));
 
-                                var variable = new Variable(identifiers[0].Value, targetTypes[0], method);
-                                scopesManager.Scope.Entities.Add(variable.Name, variable);
+                    result.Add(new LoadVariableEmitNode(enumeratorVar, getEnumMethod.ReturnType.IsValueType));
+                    result.Add(new CallEmitNode(currentProp.GetMethod!));
 
-                                result.Add(new StoreVariableEmitNode(variable));
-
-                                if (isTuple)
-                                {
-                                    extractValueFromTuple(result, enumValueType, 1);
-                                }
-
-                                variable = new Variable(identifiers[1].Value, targetTypes[1], method);
-                                scopesManager.Scope.Entities.Add(variable.Name, variable);
-
-                                result.Add(new StoreVariableEmitNode(variable));
-                            }
-                            else
-                                throw new InvalidOperationException();
-                        }
-                        else
-                            throw new NotImplementedException();
-
-                        result.AddRange(processors.Build(treeNode["Block"]!, method));
-
-                        result.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
-
-                        result.Add(exitLabel);
-
-                        tryFinallyScope.Finally();
-
-                        result.Add(new LoadVariableEmitNode(enumeratorVar));
-                        result.Add(new CallEmitNode(_disposeMethod));
+                    if (isKvp)
+                    {
+                        var tempVarName = "<temp>" + currentProp.PropertyType.FullName;
+                        var tempVar =
+                                scopesManager.ResolveEntity(tempVarName) as Variable
+                                ?? (scopesManager.Scope.Entities[tempVarName] = new Variable(tempVarName, currentProp.PropertyType, method));
+                        result.Add(new StoreVariableEmitNode(tempVar));
+                        result.Add(new LoadVariableEmitNode(tempVar, true));
                     }
 
-                    break;
+                    if (assignmentToNewVars)
+                    {
+                        if (receivers.Length == 1)
+                        {
+                            if (isTuple || isKvp)
+                                extractValueFromTuple(result, currentProp!.PropertyType, 0);
+
+                            var variable = new Variable(receivers[0].Value, targetTypes[0], method);
+                            scopesManager.Scope.Entities.Add(variable.Name, variable);
+
+                            result.Add(new StoreVariableEmitNode(variable));
+                        }
+                        else if (receivers.Length == 2)
+                        {
+                            result.Add(new SingleOpcodeEmitNode(OpCodes.Dup));
+
+                            if (isTuple || isKvp)
+                                extractValueFromTuple(result, currentProp!.PropertyType, 0);
+
+                            var variable = new Variable(receivers[0].Value, targetTypes[0], method);
+                            scopesManager.Scope.Entities.Add(variable.Name, variable);
+
+                            result.Add(new StoreVariableEmitNode(variable));
+
+                            if (isTuple || isKvp)
+                                extractValueFromTuple(result, currentProp!.PropertyType, 1);
+
+                            variable = new Variable(receivers[1].Value, targetTypes[1], method);
+                            scopesManager.Scope.Entities.Add(variable.Name, variable);
+
+                            result.Add(new StoreVariableEmitNode(variable));
+                        }
+                        else
+                            throw new InvalidOperationException();
+                    }
+                    else
+                        throw new NotImplementedException();
+
+                    result.AddRange(processors.Build(treeNode["Block"]!, method));
+
+                    result.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
+
+                    result.Add(exitLabel);
+
+                    tryFinallyScope.Finally();
+
+                    result.Add(new LoadVariableEmitNode(enumeratorVar, getEnumMethod.ReturnType.IsValueType));
+                    result.Add(new CallEmitNode(getEnumMethod.ReturnType.GetMethod(nameof(IDisposable.Dispose)) ?? _baseDisposeMethod));
                 }
 
-                // TODO: Enumerators
-                throw new NotImplementedException();
+                break;
             }
 
             default: throw new NotImplementedException();
@@ -170,8 +195,10 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
     {
         if (enumValueType.IsValueType)
         {
-            result.Add(new SingleOpcodeEmitNode(OpCodes.Unbox_Any, enumValueType));
-            result.Add(new SingleOpcodeEmitNode(OpCodes.Ldfld, enumValueType.GetFields()[itemIndex]));
+            if (enumValueType.Name.StartsWith(nameof(KeyValuePair<,>)))
+                result.Add(new CallEmitNode(enumValueType.GetProperties()[itemIndex].GetMethod!));
+            else
+                result.Add(new SingleOpcodeEmitNode(OpCodes.Ldfld, enumValueType.GetFields()[itemIndex]));
         }
         else
             result.Add(new CallEmitNode(enumValueType.GetProperties()[itemIndex].GetMethod!));

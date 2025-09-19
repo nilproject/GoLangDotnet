@@ -10,14 +10,13 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
 {
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
     {
-        var result = new List<IEmitNode>();
-
         if (treeNode.Children[0].FragmentName == "Operand")
         {
             switch (treeNode.Children[^1].Children[0].FragmentName)
             {
                 case "Arguments":
                 {
+                    var result = new List<IEmitNode>();
                     if (treeNode.Children.Length != 2)
                         throw new InvalidOperationException("Calling of function result is not allowed");
 
@@ -125,6 +124,37 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
                         case Variable variable: return [new LoadVariableEmitNode(variable)];
                         default: throw new NotImplementedException();
                     }
+                }
+
+                case "Index":
+                {
+                    var result = new List<IEmitNode>();
+
+                    var entity = scopesManager.ResolveEntity(treeNode.Children[0]);
+
+                    var indexProperty = null as PropertyInfo;
+                    switch (entity)
+                    {
+                        case Variable variable:
+                        {
+                            result.Add(new LoadVariableEmitNode(variable));
+
+                            //if (variable.Type == typeof(string))
+                            indexProperty = variable.Type.GetProperties().FirstOrDefault(x => x.GetIndexParameters().Length > 0);
+                            //else
+                            if (indexProperty == null)
+                                throw new NotImplementedException();
+                            break;
+                        }
+
+                        default: throw new NotImplementedException();
+                    }
+
+                    result.AddRange(processors.Build(treeNode.Children[1].Children[0].Children[1], method));
+
+                    result.Add(new PropertyEmitNode(indexProperty!, PropertyEmitMode.Get));
+
+                    return result;
                 }
 
                 default: throw new NotImplementedException();

@@ -6,9 +6,23 @@ namespace Sandbox
 {
     internal static class Program
     {
-        public static Tuple<int, int, int> Test()
+        public static void Test()
         {
-            return new Tuple<int, int, int>(1, 2, 3);
+            var e = InternalFunctions.GetStringEnumerator("1234");
+            try
+            {
+                while (e.MoveNext())
+                {
+                    //var cur = e.Current;
+                    //var i = cur.Key;
+                    //var c = cur.Value;
+                    //FormattedIo.Print(i, c);
+                }
+            }
+            finally
+            {
+                e.Dispose();
+            }
         }
 
         static void Main(string[] args)
@@ -32,7 +46,7 @@ namespace Sandbox
                 //var test1 = mainType.GetMethod("getStr")!.Invoke(null, [1, 2]);
                 //var test2 = mainType.GetMethod("testIn")!.Invoke(null, [1, 2, 3]);
                 //var test3 = mainType.GetMethod("tupleReturn")!.Invoke(null, []);
-
+                File.WriteAllBytes("output.dll", new ReadOnlySpan<byte>(memoryStream.GetBuffer(), 0, (int)memoryStream.Length));
                 mainType.GetMethod("main")!.Invoke(null, null);
             }
             catch (Exception e)

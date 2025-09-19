@@ -2,14 +2,14 @@
 
 namespace GoLangDotnet.Emitting;
 
-internal record LoadVariableEmitNode(Variable Variable) : IEmitNode
+internal record LoadVariableEmitNode(Variable Variable, bool Address = false) : IEmitNode
 {
     public Type ResultType => Variable.Type;
 
     public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
     {
         if (Variable.ClrLocalVariableInfo != null)
-            EmitHelpers.EmitLoadVar(generator, Variable.ClrLocalVariableInfo);
+            EmitHelpers.EmitLoadVar(generator, Variable.ClrLocalVariableInfo, Address);
         else if (Variable.ClrParameterInfo != null)
             EmitHelpers.EmitLoadArg(generator, Variable.ClrParameterInfo);
         else

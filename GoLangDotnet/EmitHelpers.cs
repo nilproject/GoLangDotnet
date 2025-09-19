@@ -61,7 +61,7 @@ internal static class EmitHelpers
         }
         else if (dest.IsValueType && source == _nullableType.MakeGenericType(dest))
         {
-            generator.Emit(OpCodes.Unbox);
+            generator.Emit(OpCodes.Unbox_Any, dest);
             return dest;
         }
 
@@ -206,8 +206,14 @@ internal static class EmitHelpers
         }
     }
 
-    internal static void EmitLoadVar(ILGenerator generator, LocalBuilder variable)
+    internal static void EmitLoadVar(ILGenerator generator, LocalBuilder variable, bool address = false)
     {
+        if (address)
+        {
+            generator.Emit(variable.LocalIndex < 256 ? OpCodes.Ldloca_S : OpCodes.Ldloca, variable);
+            return;
+        }
+
         switch (variable.LocalIndex)
         {
             case 0: generator.Emit(OpCodes.Ldloc_0); break;
