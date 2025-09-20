@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections;
+using System.Reflection;
 using System.Threading.Tasks;
 using GoLang.StandardLibrary;
 
@@ -8,25 +9,28 @@ namespace Sandbox
     {
         public static void Test()
         {
-            var e = InternalFunctions.GetStringEnumerator("1234");
+            object e = InternalFunctions.GetStringEnumerator("1234");
             try
             {
-                while (e.MoveNext())
+                while (((IEnumerator)e).MoveNext())
                 {
-                    //var cur = e.Current;
-                    //var i = cur.Key;
-                    //var c = cur.Value;
-                    //FormattedIo.Print(i, c);
+                    var cur = ((IEnumerator<KeyValuePair<int, ushort>>)e).Current;
+                    var i = cur.Key;
+                    var c = cur.Value;
+                    FormattedIo.Print(i, c);
                 }
             }
             finally
             {
-                e.Dispose();
+                ((IDisposable)e).Dispose();
             }
         }
 
         static void Main(string[] args)
         {
+            //Test();
+            //return;
+
             var parser = new GoLangDotnet.GoLangParser();
             var fileName = "golang.code.go";
             var fileAst = parser.Parse(File.ReadAllText(fileName));

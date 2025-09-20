@@ -29,7 +29,7 @@ public class InternalFunctions
 
     public static StringEnumerator GetStringEnumerator(string str) => new(str);
 
-    public sealed class IntEnumerator(int count) : IEnumerator<int>
+    public struct IntEnumerator(int count) : IEnumerator<int>
     {
         private int i = -1;
         public int Current => i;

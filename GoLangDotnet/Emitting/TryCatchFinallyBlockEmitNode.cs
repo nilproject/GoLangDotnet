@@ -38,11 +38,11 @@ internal class TryCatchFinallyBlockEmitNode : IEmitNode
 
     public record struct ScopeController(ICollection<IEmitNode> emitNodes) : IDisposable
     {
-        public void Dispose() => emitNodes.Add(new TryCatchFinallyBlockEmitNode { _type = TypeOfNode.EndOfBlock });
+        public void Dispose() => emitNodes?.Add(new TryCatchFinallyBlockEmitNode { _type = TypeOfNode.EndOfBlock });
 
-        public void Catch(Type? type) => emitNodes.Add(new TryCatchFinallyBlockEmitNode { _type = TypeOfNode.Finally, _catchType = type });
+        public void Catch(Type? type) => emitNodes?.Add(new TryCatchFinallyBlockEmitNode { _type = TypeOfNode.Finally, _catchType = type });
 
-        public void Finally() => emitNodes.Add(new TryCatchFinallyBlockEmitNode { _type = TypeOfNode.Finally });
+        public void Finally() => emitNodes?.Add(new TryCatchFinallyBlockEmitNode { _type = TypeOfNode.Finally });
     }
 
     public static ScopeController Scope(ICollection<IEmitNode> emitNodes)

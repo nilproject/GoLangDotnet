@@ -12,6 +12,7 @@ using GoLang.StandardLibrary;
 [assembly: TypeForwardedTo(typeof(IEnumerable<>))]
 [assembly: TypeForwardedTo(typeof(IEnumerator))]
 [assembly: TypeForwardedTo(typeof(IEnumerable))]
+[assembly: TypeForwardedTo(typeof(IDisposable))]
 
 // tuples
 [assembly: TypeForwardedTo(typeof(Tuple<,>))]

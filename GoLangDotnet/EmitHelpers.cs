@@ -284,7 +284,7 @@ internal static class EmitHelpers
         {
             case MethodInfo mi:
                 generator.EmitCall(
-                    method.IsStatic || method.DeclaringType!.IsValueType ? OpCodes.Call : OpCodes.Callvirt,
+                    method.IsStatic ? OpCodes.Call : OpCodes.Callvirt,
                     mi,
                     Type.EmptyTypes);
                 break;
