@@ -1,17 +1,12 @@
 ﻿package main
 
 import "fmt"
-//import "strconv"
-import "debug"
+import "time"
 
 func main() {
+	go ((fmt.Print))("hello", "world")
 
-	debug.Break();
-
-	s := "abcd"
-	for index, c := range s {
-		fmt.Print(index, ":", c, "\n")
-	}
+	time.Sleep(500 * time.Millisecond)
 }
 
 

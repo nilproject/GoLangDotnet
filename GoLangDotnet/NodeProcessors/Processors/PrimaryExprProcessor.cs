@@ -30,80 +30,7 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
                     {
                         case FunctionContext function:
                         {
-                            var parameters = function.ClrMethodInfo!.GetParameters();
-
-                            if (parameters.Length > 0)
-                            {
-                                if (parameters[^1].ParameterType.HasElementType
-                                    && (parameters[^1].Member is not null && parameters[^1].GetCustomAttribute<ParamArrayAttribute>() != null
-                                        || (function.ClrMethodInfo.Attributes & (MethodAttributes)(1 << 30)) != 0))
-                                {
-                                    var restParamElementType = parameters[^1].ParameterType.GetElementType()!;
-                                    for (var i = 0; i < prms.Length; i++)
-                                    {
-                                        if (i < parameters.Length - 1)
-                                        {
-                                            result.AddRange(processors.Build(prms[i], method));
-                                            if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
-                                            {
-                                                if (prms.Length != 1)
-                                                    throw new InvalidOperationException("Multiple value in single value context");
-
-                                                throw new NotImplementedException();
-                                            }
-                                        }
-                                        else
-                                        {
-                                            if (i == parameters.Length - 1)
-                                                result.Add(new NewArrayEmitNode(restParamElementType, prms.Length - i));
-
-                                            result.Add(new SingleOpcodeEmitNode(OpCodes.Dup));
-                                            result.Add(new Constant(i - (parameters.Length - 1)));
-                                            result.AddRange(processors.Build(prms[i], method));
-
-                                            if (restParamElementType != result[^1].ResultType)
-                                                result.AddRange(new ConvertEmitNode(result[^1].ResultType, restParamElementType));
-
-                                            result.Add(new StoreArrayValueEmitNode(restParamElementType));
-                                        }
-                                    }
-
-                                    if (prms.Length < parameters.Length - 1)
-                                        throw new InvalidOperationException("Not enought arguments for function \"" + function.Name + "\"");
-                                    else if (prms.Length == parameters.Length - 1)
-                                        result.Add(new NewArrayEmitNode(restParamElementType, 0));
-                                }
-                                else
-                                {
-                                    for (var i = 0; i < prms.Length; i++)
-                                    {
-                                        result.AddRange(processors.Build(prms[i], method));
-                                        if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
-                                        {
-                                            if (prms.Length != 1)
-                                                throw new InvalidOperationException("Multiple value in single value context");
-
-                                            if (result[^1].ResultType.IsValueType)
-                                            {
-                                                var fields = result[^1].ResultType.GetFields();
-                                                if (fields.Length != parameters.Length)
-                                                    throw new InvalidOperationException("Mismatch numbers of values");
-
-                                                result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.ParameterType)]));
-                                            }
-                                            else
-                                            {
-                                                var props = result[^1].ResultType.GetProperties();
-                                                if (props.Length != parameters.Length)
-                                                    throw new InvalidOperationException("Mismatch numbers of values");
-
-                                                result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.ParameterType)]));
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
+                            Utils.AddArguments(processors, function, result, prms, method);
                             result.Add(new CallEmitNode(function.ClrMethodInfo!));
 
                             return result;
@@ -117,7 +44,7 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
 
                 case "identifier":
                 {
-                    var entity = scopesManager.ResolveEntity(treeNode.Children[^1].Children[0]);
+                    var entity = scopesManager.ResolveEntity(treeNode.Children[^1]);
 
                     switch (entity)
                     {

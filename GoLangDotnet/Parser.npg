@@ -385,7 +385,8 @@ fragment LabeledStmt
     *Label(identifier) : *Statement(Statement)
 
 fragment GoStmt
-    go *Expression(Expression) *eol(eol)
+    go *MethodExpr(MethodExpr) *Arguments(Arguments) *eol(eol)
+    go *Operand(Operand) *Arguments(Arguments) *eol(eol)
 
 fragment ReturnStmt
     return *eol(eol)

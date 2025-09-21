@@ -159,21 +159,6 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                     }
                 }
 
-                Variable? tempVar = null;
-                if (isKvp)
-                {
-                    var tempVarName = "<temp>" + getCurrentMethod.ReturnType.FullName;
-                    for (var i = 0; ; i++)
-                    {
-                        if (scopesManager.ResolveEntity(tempVarName + "." + i) is null)
-                        {
-                            tempVar = new Variable(tempVarName, getCurrentMethod.ReturnType, method);
-                            scopesManager.Scope.Entities[tempVarName] = tempVar;
-                            break;
-                        }
-                    }
-                }
-
                 result.Add(new CallEmitNode(getEnumMethod));
 
                 if (boxed)
@@ -193,8 +178,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
 
                 if (isKvp)
                 {
-                    result.Add(new StoreVariableEmitNode(tempVar!));
-                    result.Add(new LoadVariableEmitNode(tempVar!, true));
+                    result.Add(new ReLoadValueEmitNode(getCurrentMethod.ReturnType));
                 }
 
                 if (assignmentToNewVars)
@@ -269,9 +253,6 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
 
     public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors)
     {
-        if (treeNode.Children[^1].FragmentName != "ElseStmt")
-            return false;
-
         return processors.CheckReturnPresence(treeNode.Children[^2])
             && processors.CheckReturnPresence(treeNode.Children[^1].Children[^1]);
     }

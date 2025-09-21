@@ -144,6 +144,10 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
                 yield return new SingleOpcodeEmitNode(OpCodes.Add);
                 break;
 
+            case Operation.Mul:
+                yield return new SingleOpcodeEmitNode(OpCodes.Mul);
+                break;
+
             case Operation.Equal:
                 yield return new SingleOpcodeEmitNode(OpCodes.Ceq);
                 break;
@@ -160,6 +164,7 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
                 }
                 else if (operandType == typeof(byte)
                     || operandType == typeof(ushort)
+                    || operandType == typeof(char)
                     || operandType == typeof(uint)
                     || operandType == typeof(ulong))
                 {

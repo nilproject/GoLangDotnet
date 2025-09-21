@@ -4,7 +4,7 @@ namespace GoLangDotnet.Emitting;
 
 public class NewArrayEmitNode(Type type, int size) : IEmitNode
 {
-    public Type ResultType => type.MakeArrayType();
+    public Type ResultType { get; } = type.MakeArrayType();
 
     public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
     {

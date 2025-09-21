@@ -18,6 +18,7 @@ internal sealed class ProcessorsRepository
     public readonly ForStmtProcessor ForStmtProcessor;
     public readonly ShortVarDeclProcessor ShortVarDeclProcessor;
     public readonly IncDecStmtProcessor IncDecStmtProcessor;
+    public readonly GoStmtProcessor GoStmtProcessor;
 
 #pragma warning disable CS8618
     public ProcessorsRepository(ScopesManager scopesManager)
@@ -32,6 +33,7 @@ internal sealed class ProcessorsRepository
     {
         switch (treeNode.FragmentName)
         {
+            case "GoStmt": return GoStmtProcessor.Build(treeNode, function);
             case "Literal": return LiteralProcessor.Build(treeNode, function);
             case "UnaryExpr": return UnaryExprProcessor.Build(treeNode, function);
             case "PrimaryExpr": return PrimaryExprProcessor.Build(treeNode, function);
@@ -55,6 +57,7 @@ internal sealed class ProcessorsRepository
         {
             case "ReturnStmt": return true;
 
+            case "GoStmt":
             case "Literal":
             case "UnaryExpr":
             case "PrimaryExpr":

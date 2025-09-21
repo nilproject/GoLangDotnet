@@ -9,21 +9,9 @@ namespace Sandbox
     {
         public static void Test()
         {
-            object e = InternalFunctions.GetStringEnumerator("1234");
-            try
-            {
-                while (((IEnumerator)e).MoveNext())
-                {
-                    var cur = ((IEnumerator<KeyValuePair<int, ushort>>)e).Current;
-                    var i = cur.Key;
-                    var c = cur.Value;
-                    FormattedIo.Print(i, c);
-                }
-            }
-            finally
-            {
-                ((IDisposable)e).Dispose();
-            }
+            var func = (string s0, string s1) => Console.WriteLine(s0 + " " + s1);
+            InternalFunctions.GoOperator(Tuple.Create(func.Target, "hello", "world"), func.Method.MetadataToken);
+            Thread.Sleep(-1);
         }
 
         static void Main(string[] args)

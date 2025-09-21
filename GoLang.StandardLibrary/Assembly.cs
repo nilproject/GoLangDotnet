@@ -15,6 +15,7 @@ using GoLang.StandardLibrary;
 [assembly: TypeForwardedTo(typeof(IDisposable))]
 
 // tuples
+[assembly: TypeForwardedTo(typeof(Tuple<>))]
 [assembly: TypeForwardedTo(typeof(Tuple<,>))]
 [assembly: TypeForwardedTo(typeof(Tuple<,,>))]
 [assembly: TypeForwardedTo(typeof(Tuple<,,,>))]
@@ -22,6 +23,7 @@ using GoLang.StandardLibrary;
 [assembly: TypeForwardedTo(typeof(Tuple<,,,,,>))]
 [assembly: TypeForwardedTo(typeof(Tuple<,,,,,,>))]
 [assembly: TypeForwardedTo(typeof(Tuple<,,,,,,,>))]
+[assembly: TypeForwardedTo(typeof(ValueTuple<>))]
 [assembly: TypeForwardedTo(typeof(ValueTuple<,>))]
 [assembly: TypeForwardedTo(typeof(ValueTuple<,,>))]
 [assembly: TypeForwardedTo(typeof(ValueTuple<,,,>))]
@@ -31,6 +33,7 @@ using GoLang.StandardLibrary;
 [assembly: TypeForwardedTo(typeof(ValueTuple<,,,,,,,>))]
 
 // numerics
+[assembly: TypeForwardedTo(typeof(nint))]
 [assembly: TypeForwardedTo(typeof(byte))]
 [assembly: TypeForwardedTo(typeof(sbyte))]
 [assembly: TypeForwardedTo(typeof(ushort))]

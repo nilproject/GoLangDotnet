@@ -12,6 +12,8 @@ internal record LoadVariableEmitNode(Variable Variable, bool Address = false) : 
             EmitHelpers.EmitLoadVar(generator, Variable.ClrLocalVariableInfo, Address);
         else if (Variable.ClrParameterInfo != null)
             EmitHelpers.EmitLoadArg(generator, Variable.ClrParameterInfo);
+        else if (Variable.ClrPropertyInfo != null)
+            EmitHelpers.EmitCall(generator, Variable.ClrPropertyInfo.GetMethod!);
         else
             throw new NotImplementedException();
     }

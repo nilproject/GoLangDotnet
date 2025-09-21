@@ -40,7 +40,7 @@ public record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitN
 
     public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
     {
-        var alterOpcode = OpCode.Value < 256 ? _baseOpcodesShortAlteration[OpCode.Value] : default;
+        var alterOpcode = OpCode.Value >= 0 ? _baseOpcodesShortAlteration[OpCode.Value] : default;
 
         switch (Value)
         {
@@ -74,6 +74,10 @@ public record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitN
 
             case FieldInfo fieldInfo:
                 generator.Emit(OpCode, fieldInfo);
+                break;
+
+            case MethodInfo method:
+                generator.Emit(OpCode, method);
                 break;
 
             case Type type:
