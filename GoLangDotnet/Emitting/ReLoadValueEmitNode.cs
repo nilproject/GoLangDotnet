@@ -2,7 +2,7 @@
 
 namespace GoLangDotnet.Emitting;
 
-internal record ReLoadValueEmitNode(Type ValueType) : IEmitNode
+internal record ReLoadValueEmitNode(Type ValueType, bool loadAddr) : IEmitNode
 {
     public Type ResultType => ValueType;
     public LocalBuilder? TempVariable { get; private set; }
@@ -10,7 +10,7 @@ internal record ReLoadValueEmitNode(Type ValueType) : IEmitNode
     public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
     {
         EmitHelpers.EmitStoreVar(generator, TempVariable!);
-        EmitHelpers.EmitLoadVar(generator, TempVariable!);
+        EmitHelpers.EmitLoadVar(generator, TempVariable!, loadAddr);
     }
 
     public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)

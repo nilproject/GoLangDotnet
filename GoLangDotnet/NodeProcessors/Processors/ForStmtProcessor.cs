@@ -177,9 +177,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                 result.Add(new CallEmitNode(getCurrentMethod));
 
                 if (isKvp)
-                {
-                    result.Add(new ReLoadValueEmitNode(getCurrentMethod.ReturnType));
-                }
+                    result.Add(new ReLoadValueEmitNode(getCurrentMethod.ReturnType, true));
 
                 if (assignmentToNewVars)
                 {
