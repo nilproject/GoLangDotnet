@@ -19,6 +19,14 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
 
         switch (treeNode.Children[1].Name)
         {
+            case "Block":
+            {
+                result.Add(repeatLabel);
+                result.AddRange(processors.Build(treeNode.Children[1], method));
+                result.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
+                break;
+            }
+
             case "ForClause":
             {
                 var forClause = treeNode.Children[1];
