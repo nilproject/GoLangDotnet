@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Threading.Channels;
 using GoLang.StandardLibrary;
 using NiL.PG;
 
@@ -28,7 +29,28 @@ internal class ScopesManager()
         while (identifier.Value[0] == '(')
             identifier = identifier.Children.Length == 1 ? identifier.Children[0] : identifier.Children[1];
 
-        if (identifier.FragmentName == "ParameterList")
+        if (identifier.FragmentName == "Type")
+        {
+            while (identifier.Value[0] == '(')
+                identifier = identifier.Children.Length == 1 ? identifier.Children[0] : identifier.Children[1];
+
+            var typeDef = identifier.Children[0];
+            switch (typeDef.FragmentName)
+            {
+                case "TypeLit":
+                {
+                    return ResolveTypeLiteral(typeDef, scopesManager, fileContext);
+                }
+
+                case "TypeName":
+                {
+                    return resolveEntity(typeDef, scopesManager, fileContext);
+                }
+
+                default: throw new NotImplementedException();
+            }
+        }
+        else if (identifier.FragmentName == "ParameterList")
         {
             var result = Utils.EnumerateParametersList(identifier, scopesManager).ToArray();
             return Utils.MakeTupleType(result);
@@ -83,6 +105,27 @@ internal class ScopesManager()
 
             return entity;
         }
+    }
+
+    private static object? ResolveTypeLiteral(Parser.TreeNode typeDef, ScopesManager? scopesManager, FileContext? fileContext)
+    {
+        switch (typeDef.Children[0].FragmentName)
+        {
+            case "ChannelType":
+            {
+                var itemType = resolveEntity(typeDef.Children[0]["ElementType"]!, scopesManager, fileContext);
+                var channelType = typeDef.Children[0].Children[0].Value switch
+                {
+                    "<-" => typeof(ChannelReader<>),
+                    "->" => typeof(ChannelWriter<>),
+                    _ => typeof(Channel<>)
+                };
+
+                return channelType.MakeGenericType((itemType as Type)!);
+            }
+        }
+
+        throw new NotImplementedException();
     }
 
     private static object? resolveEntity(ScopesManager? scopesManager, string entityName)

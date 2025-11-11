@@ -61,10 +61,10 @@ public class GoLangAssemblyBuilder
             }
         }
 
-        return BuildAssembly(context);
+        return buildAssembly(context);
     }
 
-    private (PersistedAssemblyBuilder Assembly, MethodInfo? EntryPoint) BuildAssembly(CompileContext context)
+    private (PersistedAssemblyBuilder Assembly, MethodInfo? EntryPoint) buildAssembly(CompileContext context)
     {
         var assembly = new PersistedAssemblyBuilder(AssemblyName, _goLangStandardLibrary);
         var moduleBuilder = assembly.DefineDynamicModule(AssemblyName.FullName);
@@ -93,7 +93,7 @@ public class GoLangAssemblyBuilder
         return (assembly, entryPoint);
     }
 
-    private PackageContext buildGoPackageForClrType(Type type, GoLangPackageAttribute? packageAttr)
+    private static PackageContext buildGoPackageForClrType(Type type, GoLangPackageAttribute? packageAttr)
     {
         var packageName = (packageAttr ?? type.GetCustomAttribute<GoLangPackageAttribute>())?.Name ?? type.FullName ?? type.Name;
         var package = new PackageContext(packageName);

@@ -16,7 +16,7 @@ internal sealed class ProcessorsRepository
     public readonly IfStmtProcessor IfStmtProcessor;
     public readonly AssignmentProcessor AssignmentProcessor;
     public readonly ForStmtProcessor ForStmtProcessor;
-    public readonly ShortVarDeclProcessor ShortVarDeclProcessor;
+    public readonly DeclarationProcessor ShortVarDeclProcessor;
     public readonly IncDecStmtProcessor IncDecStmtProcessor;
     public readonly GoStmtProcessor GoStmtProcessor;
 
@@ -44,6 +44,7 @@ internal sealed class ProcessorsRepository
             case "IfStmt": return IfStmtProcessor.Build(treeNode, function);
             case "Assignment": return AssignmentProcessor.Build(treeNode, function);
             case "ForStmt": return ForStmtProcessor.Build(treeNode, function);
+            case "Declaration":
             case "ShortVarDecl": return ShortVarDeclProcessor.Build(treeNode, function);
             case "IncDecStmt": return IncDecStmtProcessor.Build(treeNode, function);
             case "StrictEqual": return [];

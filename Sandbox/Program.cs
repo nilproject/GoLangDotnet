@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Reflection;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using GoLang.StandardLibrary;
 
@@ -13,10 +14,26 @@ namespace Sandbox
             InternalFunctions.GoOperator(Tuple.Create(func.Target, "hello", "world"), func.Method.MetadataToken);
             Thread.Sleep(-1);
         }
+        public static void Test2()
+        {
+            var t = TimeSpan.FromSeconds(1) * 10;
+
+            Channel<int> channel = Channel.CreateUnbounded<int>(new UnboundedChannelOptions
+            {
+                
+            });
+        }
+
+        public static async ValueTask<int> Test3()
+        {
+            await Task.Delay(10);
+            return 1;
+        }
 
         static void Main(string[] args)
         {
             //Test();
+            //Test2();
             //return;
 
             var parser = new GoLangDotnet.GoLangParser();
