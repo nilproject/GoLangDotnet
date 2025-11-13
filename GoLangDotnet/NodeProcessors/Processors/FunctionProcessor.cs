@@ -9,6 +9,7 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsRepository processors)
 {
     private const MethodAttributes _methodAttributes = MethodAttributes.Static | MethodAttributes.Public | MethodAttributes.HideBySig;
+    private const FieldAttributes _stateMachineFieldAttributes = FieldAttributes.RTSpecialName | FieldAttributes.Public;
 
     public void Build(FunctionContext function, ModuleBuilder moduleBuilder)
     {
@@ -23,7 +24,7 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
             if (function.ClrMethodInfo.ReturnParameter?.Name != null)
             {
                 var prm = function.ClrMethodInfo.ReturnParameter;
-                var local = generator.DeclareLocal(prm.ParameterType);
+                //var local = generator.DeclareLocal(prm.ParameterType);
                 scopesManager.Scope.Entities!.Add(prm.Name, new(prm.Name, prm.ParameterType, function)
                 {
                     ClrParameterInfo = prm,
@@ -55,14 +56,137 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
 
             var emitNodes = processors.Build(function.Ast!["Body"]!, function).ToArray();
 
-            foreach (var node in emitNodes)
-                node.Prepare(emitNodes, methodBuilder, generator);
+            if (function.StateMachine != null)
+            {
+                var type = (function.ClrMethodInfo.DeclaringType as TypeBuilder)!.DefineNestedType(
+#if DEBUG
+                    "__" + function.Name,
+                    TypeAttributes.RTSpecialName | TypeAttributes.Sealed | TypeAttributes.NestedPublic
+#else
+                    "<>" + function.Name,
+                    TypeAttributes.RTSpecialName | TypeAttributes.Sealed | TypeAttributes.NotPublic
+#endif
+                    );
 
-            foreach (var node in emitNodes)
-                node.Emit(methodBuilder, generator);
+                function.StateMachine.StateTypeBuilder = type;
+                function.StateMachine.ContinueAction.ClrFieldInfo = type.DefineField(function.StateMachine.ContinueAction.Name, function.StateMachine.ContinueAction.Type, _stateMachineFieldAttributes);
+                function.StateMachine.StateIndex.ClrFieldInfo = type.DefineField(function.StateMachine.StateIndex.Name, function.StateMachine.StateIndex.Type, _stateMachineFieldAttributes);
 
-            if (emitNodes.Length == 0 || emitNodes[^1] is not SingleOpcodeEmitNode { OpCode.Value: 0x2a }) // ret
+                foreach (var tempVar in function.StateMachine.TempVariables)
+                    tempVar.ClrFieldInfo = type.DefineField(tempVar.Name, tempVar.Type, _stateMachineFieldAttributes);
+
+                var implMethod = type.DefineMethod("Invoke", MethodAttributes.Public | MethodAttributes.HideBySig);
+
+                {
+                    var ctor = type.DefineConstructor(MethodAttributes.Public, CallingConventions.Standard, null);
+                    var ctorIl = ctor.GetILGenerator();
+
+                    ctorIl.Emit(OpCodes.Ldarg_0);
+                    ctorIl.Emit(OpCodes.Dup);
+                    ctorIl.Emit(OpCodes.Dup);
+                    ctorIl.Emit(OpCodes.Ldc_I4, -1);
+                    ctorIl.Emit(OpCodes.Stfld, function.StateMachine.StateIndex.ClrFieldInfo);
+
+                    ctorIl.Emit(OpCodes.Ldftn, implMethod);
+                    ctorIl.Emit(OpCodes.Newobj, typeof(Action).GetConstructors()[0]);
+                    ctorIl.Emit(OpCodes.Stfld, function.StateMachine.ContinueAction.ClrFieldInfo);
+
+                    ctorIl.Emit(OpCodes.Ret);
+                }
+
+                implMethod.SetParameters(type);
+                implMethod.DefineParameter(1, ParameterAttributes.None, "this");
+                var statePrm = implMethod.GetParameters().Single();
+                implMethod.SetParameters();
+                function.StateMachine.State.ClrParameterInfo = statePrm;
+
+                var implGenerator = implMethod.GetILGenerator();
+
+                for (int i = 0; i < emitNodes.Length; i++)
+                    emitNodes[i].Prepare(moduleBuilder, emitNodes, implGenerator);
+
+                function.StateMachine.SuspendLabel.Prepare(moduleBuilder, emitNodes, implGenerator);
+
+                foreach (var ent in scopesManager.Scope.Entities)
+                {
+                    ent.Value.ClrParameterInfo = null;
+                    ent.Value.ClrLocalVariableInfo = implGenerator.DeclareLocal(ent.Value.Type);
+                }
+
+                var restorePrmsEmitNode = new RestoreVariablesEmitNode(function.StateMachine, scopesManager.Scope);
+                restorePrmsEmitNode.Prepare(moduleBuilder, emitNodes, implGenerator);
+                restorePrmsEmitNode.Emit(implGenerator);
+
+                static int updateLabelsIdsRange(StateLabelEmitNode stateLabelEmitNode, ref int idCounter)
+                {
+                    if (stateLabelEmitNode.Children is null or { Count: 0 })
+                    {
+                        stateLabelEmitNode.Id = idCounter++;
+                    }
+                    else
+                    {
+                        foreach (var node in stateLabelEmitNode.Children)
+                            updateLabelsIdsRange(node, ref idCounter);
+
+                        stateLabelEmitNode.ChildrenIdRangeEnd = idCounter;
+                    }
+
+                    return idCounter;
+                }
+
+                EmitHelpers.EmitLoadPrm(implGenerator, statePrm);
+                EmitHelpers.EmitLoadField(implGenerator, function.StateMachine.StateIndex.ClrFieldInfo);
+                //implGenerator.Emit(OpCodes.Dup);
+
+                var initRunLabel = implGenerator.DefineLabel();
+                implGenerator.Emit(OpCodes.Ldc_I4_M1);
+                implGenerator.Emit(OpCodes.Ceq);
+                implGenerator.Emit(OpCodes.Brtrue, initRunLabel);
+                
+                int resumeLabelsIdCounter = 0;
+                foreach (var label in function.StateMachine.ResumeLabels)
+                {
+                    var endId = updateLabelsIdsRange(label, ref resumeLabelsIdCounter);
+                    //implGenerator.Emit(OpCodes.Dup);
+                    EmitHelpers.EmitLoadPrm(implGenerator, statePrm);
+                    EmitHelpers.EmitLoadField(implGenerator, function.StateMachine.StateIndex.ClrFieldInfo);
+                    implGenerator.Emit(OpCodes.Ldc_I4, endId);
+                    implGenerator.Emit(OpCodes.Clt);
+                    implGenerator.Emit(OpCodes.Brtrue, label.Label!.Value);
+                }
+
+                implGenerator.MarkLabel(initRunLabel);
+                //implGenerator.Emit(OpCodes.Pop);
+
+                for (int i = 0; i < emitNodes.Length; i++)
+                    emitNodes[i].Emit(implGenerator);
+
+                var stepOverLabel = implGenerator.DefineLabel();
+                implGenerator.Emit(OpCodes.Br, stepOverLabel);
+
+                implGenerator.MarkLabel(function.StateMachine.SuspendLabel.Label!.Value);
+                var savePrmsEmitNode = new SaveVariablesEmitNode(function.StateMachine, scopesManager.Scope);
+                savePrmsEmitNode.Prepare(moduleBuilder, emitNodes, implGenerator);
+                savePrmsEmitNode.Emit(implGenerator);
+
+                implGenerator.MarkLabel(stepOverLabel);
+
+                implGenerator.Emit(OpCodes.Ret);
+
+                _ = type.CreateType();
                 generator.Emit(OpCodes.Ret);
+            }
+            else
+            {
+                foreach (var node in emitNodes)
+                    node.Prepare(moduleBuilder, emitNodes, generator);
+
+                foreach (var node in emitNodes)
+                    node.Emit(generator);
+
+                if (emitNodes.Length == 0 || emitNodes[^1] is not SingleOpcodeEmitNode { OpCode.Value: 0x2a }) // ret
+                    generator.Emit(OpCodes.Ret);
+            }
         }
     }
 

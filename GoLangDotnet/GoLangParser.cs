@@ -35,8 +35,13 @@ public class GoLangParser
         {
             var pos = skipComment(str, i);
 
-            while(i < pos)
-                buffer[i++] = ' ';
+            if (i < pos)
+            {
+                do
+                    buffer[i++] = ' ';
+                while (i < pos);
+                continue;
+            }
 
             buffer[i] = str[i];
             i = pos + 1;

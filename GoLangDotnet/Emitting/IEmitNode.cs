@@ -4,9 +4,9 @@ namespace GoLangDotnet.Emitting;
 
 public interface IEmitNode
 {
-    void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator);
+    void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator);
 
-    void Emit(MethodBuilder methodBuilder, ILGenerator generator);
+    void Emit(ILGenerator generator);
 
     Type ResultType { get; }
 }

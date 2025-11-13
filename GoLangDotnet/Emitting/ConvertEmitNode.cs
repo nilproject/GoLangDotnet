@@ -6,12 +6,12 @@ public record ConvertEmitNode(Type SourceType, Type DestType) : IEmitNode
 {
     public Type ResultType => DestType;
 
-    public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    public void Emit(ILGenerator generator)
     {
         EmitHelpers.EmitConvert(generator, SourceType, DestType, false);
     }
 
-    public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
     }
 }

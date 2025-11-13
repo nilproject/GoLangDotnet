@@ -2,23 +2,30 @@
 
 namespace GoLangDotnet.Emitting;
 
-internal record LoadVariableEmitNode(Variable Variable, bool Address = false) : IEmitNode
+internal record LoadVariableEmitNode(Variable Variable, bool UseAddress = false) : IEmitNode
 {
     public Type ResultType => Variable.Type;
 
-    public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    public virtual void Emit(ILGenerator generator)
     {
-        if (Variable.ClrLocalVariableInfo != null)
-            EmitHelpers.EmitLoadVar(generator, Variable.ClrLocalVariableInfo, Address);
-        else if (Variable.ClrParameterInfo != null)
-            EmitHelpers.EmitLoadArg(generator, Variable.ClrParameterInfo);
-        else if (Variable.ClrPropertyInfo != null)
-            EmitHelpers.EmitCall(generator, Variable.ClrPropertyInfo.GetMethod!);
+        EmitCore(generator, Variable, UseAddress);
+    }
+
+    protected static void EmitCore(ILGenerator generator, Variable variable, bool address)
+    {
+        if (variable.ClrLocalVariableInfo != null)
+            EmitHelpers.EmitLoadVar(generator, variable.ClrLocalVariableInfo, address);
+        else if (variable.ClrParameterInfo != null)
+            EmitHelpers.EmitLoadPrm(generator, variable.ClrParameterInfo, address);
+        else if (variable.ClrFieldInfo != null)
+            EmitHelpers.EmitLoadField(generator, variable.ClrFieldInfo, address);
+        else if (variable.ClrPropertyInfo != null)
+            EmitHelpers.EmitCall(generator, variable.ClrPropertyInfo.GetMethod!);
         else
             throw new NotImplementedException();
     }
 
-    public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    public virtual void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
         if (Variable.ClrPropertyInfo is null
             && Variable.ClrParameterInfo is null or { IsRetval: true }

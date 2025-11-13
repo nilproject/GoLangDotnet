@@ -1,4 +1,5 @@
-﻿using System.Reflection.Emit;
+﻿using System.Reflection;
+using System.Reflection.Emit;
 
 namespace GoLangDotnet.Emitting;
 
@@ -8,9 +9,19 @@ public class Constant(object? value) : IEmitNode
 
     public object? Value { get; set; } = value;
 
-    public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    private int _stringToken = -1;
+
+    public void Emit(ILGenerator generator)
     {
-        switch (Value)
+        var value = Value;
+
+        if (value?.GetType().IsConstructedGenericType is true
+            && value.GetType().GetGenericTypeDefinition() == typeof(Lazy<>))
+        {
+            value = value.GetType().GetProperty(nameof(Lazy<>.Value))!.GetValue(value);
+        }
+
+        switch (value)
         {
             case int num:
                 EmitHelpers.EmitPushConstant_I4(generator, num);
@@ -33,16 +44,23 @@ public class Constant(object? value) : IEmitNode
                 break;
 
             case string str:
-                var token = (methodBuilder.Module as ModuleBuilder)!.GetStringMetadataToken(str);
-                generator.Emit(OpCodes.Ldstr, token);
+                generator.Emit(OpCodes.Ldstr, _stringToken);
+                break;
+
+            case Lazy<int> lazyInt:
+                EmitHelpers.EmitPushConstant_I4(generator, lazyInt.Value);
                 break;
 
             default: throw new NotImplementedException();
         }
     }
 
-    public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
+        if (Value is string str)
+        {
+            _stringToken = module.GetStringMetadataToken(str);
+        }
     }
 
     public override string ToString()

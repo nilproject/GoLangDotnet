@@ -7,13 +7,13 @@ internal record ReLoadValueEmitNode(Type ValueType, bool loadAddr) : IEmitNode
     public Type ResultType => ValueType;
     public LocalBuilder? TempVariable { get; private set; }
 
-    public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    public void Emit(ILGenerator generator)
     {
         EmitHelpers.EmitStoreVar(generator, TempVariable!);
         EmitHelpers.EmitLoadVar(generator, TempVariable!, loadAddr);
     }
 
-    public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
         if (TempVariable != null)
             return;

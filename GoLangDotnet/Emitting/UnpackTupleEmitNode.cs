@@ -8,7 +8,7 @@ internal class UnpackTupleEmitNode(Type tupleType, Type[] targetTypes) : IEmitNo
 
     public LocalBuilder? TempVariable { get; private set; }
 
-    public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    public void Emit(ILGenerator generator)
     {
         generator.Emit(OpCodes.Dup);
         EmitHelpers.EmitStoreVar(generator, TempVariable!);
@@ -43,7 +43,7 @@ internal class UnpackTupleEmitNode(Type tupleType, Type[] targetTypes) : IEmitNo
         }
     }
 
-    public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
         if (TempVariable != null)
             return;

@@ -7,9 +7,9 @@ namespace GoLangDotnet;
 
 internal class ScopesManager()
 {
-    public readonly List<(Dictionary<string, Variable> Entities, FileContext? FileContext, FunctionContext? functionContext)> ScopeStack = [];
+    public readonly List<Scope> ScopeStack = [];
 
-    public (Dictionary<string, Variable> Entities, FileContext? FileContext, FunctionContext? functionContext) Scope => ScopeStack.Count > 0
+    public Scope Scope => ScopeStack.Count > 0
         ? ScopeStack[^1].Entities is null
             ? ScopeStack[^1] = ScopeStack[^1] with { Entities = [] }
             : ScopeStack[^1]
@@ -171,9 +171,17 @@ internal class ScopesManager()
     internal IDisposable NewScope(FileContext? file = null, FunctionContext? functionContext = null)
     {
         var lastScope = ScopeStack.Count == 0 ? default : ScopeStack[^1];
-        ScopeStack.Add((null, file ?? lastScope.FileContext, functionContext ?? lastScope.functionContext));
+        ScopeStack.Add(new(null, file ?? lastScope?.FileContext, functionContext ?? lastScope?.FunctionContext));
         return new ScopeHandler(this, ScopeStack.Count);
     }
 
     internal object? ResolveEntity(string name) => resolveEntity(this, name);
+}
+
+internal record class Scope(Dictionary<string, Variable>? Entities, FileContext? FileContext, FunctionContext? FunctionContext)
+{
+    public Dictionary<string, Variable> Entities = Entities!;
+    public FileContext? FileContext = FileContext;
+    public FunctionContext? FunctionContext = FunctionContext;
+
 }

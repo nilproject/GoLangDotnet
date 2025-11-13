@@ -24,17 +24,28 @@ namespace Sandbox
             });
         }
 
-        public static async ValueTask<int> Test3()
+        private class MyClass
         {
-            await Task.Delay(10);
-            return 1;
+            public void MyMethod()
+            {
+                Console.WriteLine("hello");
+            }
+        }
+
+        public static void Test3()
+        {
+            //var ctors = typeof(Action).GetConstructors();
+
+            var myInst = new MyClass();
+            //var action = ctors[0].Invoke([myInst, typeof(MyClass).GetMethods()[0].]);
+            var action = new Action(myInst.MyMethod);
         }
 
         static void Main(string[] args)
         {
             //Test();
             //Test2();
-            //return;
+            //Test3(); return;
 
             var parser = new GoLangDotnet.GoLangParser();
             var fileName = "golang.code.go";
@@ -56,7 +67,21 @@ namespace Sandbox
                 //var test2 = mainType.GetMethod("testIn")!.Invoke(null, [1, 2, 3]);
                 //var test3 = mainType.GetMethod("tupleReturn")!.Invoke(null, []);
                 File.WriteAllBytes("output.dll", new ReadOnlySpan<byte>(memoryStream.GetBuffer(), 0, (int)memoryStream.Length));
-                mainType.GetMethod("main")!.Invoke(null, null);
+
+                var channel = Channel.CreateUnbounded<int>();
+
+                var type = newAssembly.GetTypes()[1];
+                var instance = Activator.CreateInstance(type);
+                type.GetField("<var>c")!.SetValue(instance, channel.Reader);
+                type.GetMethod("Invoke")!.Invoke(instance, null);
+
+                for (var i = 0; i < 10; i++)
+                {
+                    Thread.Sleep(1000);
+                    channel.Writer.TryWrite(i);
+                }
+
+                //mainType.GetMethod("main")!.Invoke(null, null);
             }
             catch (Exception e)
             {

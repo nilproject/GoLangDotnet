@@ -6,19 +6,26 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class BlockProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function)
     {
+        var result = new List<IEmitNode>();
+
         using (scopesManager.NewScope())
+        using (LexicalScopeEmitNode.Scope(scopesManager.Scope, function, result))
+        {
             for (int i = 1; i < treeNode.Children.Length - 1; i++)
             {
                 var statement = treeNode.Children[i];
                 var lastEmitNode = null as IEmitNode;
-                foreach (var node in processors.Build(statement.Children[0], method))
-                    yield return lastEmitNode = node;
+                foreach (var node in processors.Build(statement.Children[0], function))
+                    result.Add(lastEmitNode = node);
 
                 if (lastEmitNode is not null && lastEmitNode?.ResultType != typeof(void))
-                    yield return new SingleOpcodeEmitNode(OpCodes.Pop);
+                    result.Add(new SingleOpcodeEmitNode(OpCodes.Pop));
             }
+        }
+
+        return result;
     }
 
     public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors)

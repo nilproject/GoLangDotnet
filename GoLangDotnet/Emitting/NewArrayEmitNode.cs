@@ -6,13 +6,13 @@ public class NewArrayEmitNode(Type type, int size) : IEmitNode
 {
     public Type ResultType { get; } = type.MakeArrayType();
 
-    public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    public void Emit(ILGenerator generator)
     {
         EmitHelpers.EmitPushConstant_I4(generator, size);
         generator.Emit(OpCodes.Newarr, type);
     }
 
-    public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
     }
 }

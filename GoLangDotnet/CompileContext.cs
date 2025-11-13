@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using System.Reflection.Emit;
+using GoLangDotnet.Emitting;
 using NiL.PG;
 
 namespace GoLangDotnet;
@@ -8,9 +9,11 @@ internal record Variable(string Name, Type Type, FunctionContext? Function)
 {
     public bool IsReadonly;
     public FieldInfo? ClrFieldInfo;
+
     public PropertyInfo? ClrPropertyInfo;
     public ParameterInfo? ClrParameterInfo;
     public LocalBuilder? ClrLocalVariableInfo;
+    
     public readonly HashSet<FunctionContext> ReferringFunctions = Function is not null ? [Function] : [];
 }
 
@@ -18,6 +21,7 @@ internal record FunctionContext(string Name, PackageContext Package, FileContext
 {
     public Parser.TreeNode? Ast;
     public MethodInfo? ClrMethodInfo;
+    public StateMachineData? StateMachine;
     public bool IsPublic => !string.IsNullOrWhiteSpace(Name) && char.ToUpper(Name[0]) == Name[0];
 }
 

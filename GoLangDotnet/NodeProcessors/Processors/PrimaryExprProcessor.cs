@@ -79,7 +79,7 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
 
                     result.AddRange(processors.Build(treeNode.Children[1].Children[0].Children[1], method));
 
-                    result.Add(new PropertyEmitNode(indexProperty!, PropertyEmitMode.Get));
+                    result.Add(new GetPropertyEmitNode(indexProperty!));
 
                     return result;
                 }

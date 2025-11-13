@@ -20,7 +20,7 @@ internal class TryCatchFinallyBlockEmitNode : IEmitNode
 
     private TryCatchFinallyBlockEmitNode() { }
 
-    void IEmitNode.Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    void IEmitNode.Emit(ILGenerator generator)
     {
         switch (_type)
         {
@@ -32,7 +32,7 @@ internal class TryCatchFinallyBlockEmitNode : IEmitNode
         }
     }
 
-    void IEmitNode.Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    void IEmitNode.Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
     }
 

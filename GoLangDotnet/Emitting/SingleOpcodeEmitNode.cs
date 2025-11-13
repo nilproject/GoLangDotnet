@@ -38,16 +38,24 @@ public record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitN
         _feOpcodesShortAlteration[OpCodes.Stloc.Value & 0xff] = OpCodes.Stloc_S;
     }
 
-    public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    public void Emit(ILGenerator generator)
     {
         var alterOpcode = OpCode.Value >= 0 ? _baseOpcodesShortAlteration[OpCode.Value] : default;
 
-        switch (Value)
+        var value = Value;
+
+        if (value?.GetType().IsConstructedGenericType is true
+            && value.GetType().GetGenericTypeDefinition() == typeof(Lazy<>))
+        {
+            value = value.GetType().GetProperty(nameof(Lazy<>.Value))!.GetValue(value);
+        }
+
+        switch (value)
         {
             case int num:
-                if (alterOpcode != default && num < 256)
-                    generator.Emit(alterOpcode, num);
-                else
+                //if (alterOpcode != default && num < 256)
+                //    generator.Emit(alterOpcode, num);
+                //else
                     generator.Emit(OpCode, num);
                 break;
 
@@ -65,9 +73,9 @@ public record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitN
 
             case LabelEmitNode label:
             {
-                if (alterOpcode != default && label.Label!.Value.Id < 256)
-                    generator.Emit(alterOpcode, label.Label!.Value);
-                else
+                //if (alterOpcode != default && label.Label!.Value.Id < 256)
+                //    generator.Emit(alterOpcode, label.Label!.Value);
+                //else
                     generator.Emit(OpCode, label.Label!.Value);
                 break;
             }
@@ -92,7 +100,7 @@ public record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitN
         }
     }
 
-    public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
     }
 }

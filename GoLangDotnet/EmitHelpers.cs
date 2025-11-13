@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Net;
+using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 
@@ -193,6 +194,7 @@ internal static class EmitHelpers
     {
         switch (value)
         {
+            case -1: generator.Emit(OpCodes.Ldc_I4_M1); break;
             case 0: generator.Emit(OpCodes.Ldc_I4_0); break;
             case 1: generator.Emit(OpCodes.Ldc_I4_1); break;
             case 2: generator.Emit(OpCodes.Ldc_I4_2); break;
@@ -224,6 +226,14 @@ internal static class EmitHelpers
         }
     }
 
+    internal static void EmitLoadField(ILGenerator generator, FieldInfo field, bool address = false)
+    {
+        if (address)
+            generator.Emit(OpCodes.Ldflda, field);
+        else
+            generator.Emit(OpCodes.Ldfld, field);
+    }
+
     internal static void EmitStoreVar(ILGenerator generator, LocalBuilder variable)
     {
         switch (variable.LocalIndex)
@@ -236,21 +246,30 @@ internal static class EmitHelpers
         }
     }
 
-    internal static void EmitLoadArg(ILGenerator generator, ParameterInfo parameter)
+    internal static void EmitLoadPrm(ILGenerator generator, ParameterInfo parameter, bool address = false)
     {
-        switch (parameter.Position - 1)
+        int position = parameter.Position - 1;
+        if (address)
         {
-            case 0: generator.Emit(OpCodes.Ldarg_0); break;
-            case 1: generator.Emit(OpCodes.Ldarg_1); break;
-            case 2: generator.Emit(OpCodes.Ldarg_2); break;
-            case 3: generator.Emit(OpCodes.Ldarg_3); break;
-            default: generator.Emit(parameter.Position < 256 ? OpCodes.Ldarg_S : OpCodes.Ldarg, parameter.Position); break;
+            generator.Emit(position < 256 ? OpCodes.Ldarga_S : OpCodes.Ldarga, position);
+        }
+        else
+        {
+            switch (position)
+            {
+                case 0: generator.Emit(OpCodes.Ldarg_0); break;
+                case 1: generator.Emit(OpCodes.Ldarg_1); break;
+                case 2: generator.Emit(OpCodes.Ldarg_2); break;
+                case 3: generator.Emit(OpCodes.Ldarg_3); break;
+                default: generator.Emit(position < 256 ? OpCodes.Ldarg_S : OpCodes.Ldarg, position); break;
+            }
         }
     }
 
-    internal static void EmitStoreArg(ILGenerator generator, ParameterInfo parameter)
+    internal static void EmitStorePrm(ILGenerator generator, ParameterInfo parameter)
     {
-        generator.Emit(parameter.Position < 256 ? OpCodes.Starg_S : OpCodes.Starg, parameter.Position);
+        int position = parameter.Position - 1;
+        generator.Emit(position < 256 ? OpCodes.Starg_S : OpCodes.Starg, position);
     }
 
     internal static void EmitStoreArrayElem(ILGenerator generator, Type targetItemType)
@@ -279,7 +298,6 @@ internal static class EmitHelpers
 
     internal static void EmitCall(ILGenerator generator, MethodBase method)
     {
-
         switch (method)
         {
             case MethodInfo mi:
@@ -301,7 +319,7 @@ internal static class EmitHelpers
     {
         if (OpCodes.Ceq.Value == opCode.Value)
             return OpCodes.Bne_Un_S;
-        
+
         if (OpCodes.Clt.Value == opCode.Value)
             return OpCodes.Bge_S;
 

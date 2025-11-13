@@ -6,13 +6,13 @@ internal record EmitNodePatch(IEmitNode Original, IEmitNode Next) : IEmitNode
 {
     public Type ResultType => Next.ResultType;
 
-    public void Emit(MethodBuilder methodBuilder, ILGenerator iLGenerator)
+    public void Emit(ILGenerator iLGenerator)
     {
-        Original.Emit(methodBuilder, iLGenerator);
-        Next.Emit(methodBuilder, iLGenerator);
+        Original.Emit(iLGenerator);
+        Next.Emit(iLGenerator);
     }
 
-    public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
     }
 }

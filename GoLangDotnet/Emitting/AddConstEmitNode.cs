@@ -6,12 +6,12 @@ public record AddConstEmitNode(object Constant) : IEmitNode
 {
     public Type ResultType => Constant.GetType();
 
-    public void Emit(MethodBuilder methodBuilder, ILGenerator generator)
+    public void Emit(ILGenerator generator)
     {
         throw new NotImplementedException();
     }
 
-    public void Prepare(IList<IEmitNode> methodBody, MethodBuilder methodBuilder, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
     }
 }
