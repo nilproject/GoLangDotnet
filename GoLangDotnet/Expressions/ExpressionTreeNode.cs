@@ -8,8 +8,8 @@ internal class ExpressionTreeNode
     private readonly Type? _type;
     private readonly Operation _operation;
     private readonly IList<IEmitNode>? _emitNodes;
-    private readonly ExpressionTreeNode? _operand0;
-    private readonly ExpressionTreeNode? _operand1;
+    private ExpressionTreeNode? _operand0;
+    private ExpressionTreeNode? _operand1;
 
     public Type? Type => _type;
 
@@ -54,8 +54,28 @@ internal class ExpressionTreeNode
             case Operation.GreaterOrEqual:
                 return typeof(bool);
 
-            case Operation.Add:
             case Operation.Mul:
+            {
+                if (_operand0?.Type == typeof(TimeSpan)
+                    && _operand1?.EmitNodes?.Count is 1 && _operand1.EmitNodes[0] is Constant { ResultType.Name: nameof(Int32) or nameof(Int64) })
+                {
+                    var t = _operand0;
+                    _operand0 = _operand1;
+                    _operand1 = t;
+                }
+
+                if (_operand1?.Type == typeof(TimeSpan)
+                    && _operand0?.EmitNodes?.Count is 1 && _operand0.EmitNodes[0] is Constant { ResultType.Name: nameof(Int32) or nameof(Int64) } c)
+                {
+                    if (_operand0.Type == typeof(int))
+                        _operand0.EmitNodes[0] = new Constant(Convert.ChangeType(c.Value, typeof(long)));
+
+                    return typeof(TimeSpan);
+                }
+
+                goto case Operation.Add;
+            }
+            case Operation.Add:
             case Operation.Div:
             case Operation.And:
             case Operation.AndNot:
@@ -89,7 +109,7 @@ internal class ExpressionTreeNode
     [Pure]
     public override string ToString()
     {
-        if (EmitNodes is { Count:>0 })
+        if (EmitNodes is { Count: > 0 })
         {
             return EmitNodes[^1].ToString()!;
         }

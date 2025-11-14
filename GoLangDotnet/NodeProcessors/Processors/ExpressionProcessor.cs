@@ -145,8 +145,18 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
                 break;
 
             case Operation.Mul:
-                yield return new SingleOpcodeEmitNode(OpCodes.Mul);
+            {
+                if (expression.Operand1?.Type == typeof(TimeSpan))
+                {
+                    yield return new ReLoadValueEmitNode(typeof(TimeSpan), true);
+                    yield return new GetPropertyEmitNode(typeof(TimeSpan).GetProperty(nameof(TimeSpan.Ticks))!);
+                    yield return new SingleOpcodeEmitNode(OpCodes.Mul);
+                    yield return new CallEmitNode(typeof(TimeSpan).GetConstructor([typeof(long)])!);
+                }
+                else
+                    yield return new SingleOpcodeEmitNode(OpCodes.Mul);
                 break;
+            }
 
             case Operation.Equal:
                 yield return new SingleOpcodeEmitNode(OpCodes.Ceq);

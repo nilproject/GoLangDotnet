@@ -56,7 +56,7 @@ public class InternalFunctions
         public void Reset() => i = -1;
     }
 
-    public static IntEnumerator GetIntEnumerator(int count) => new IntEnumerator(count);
+    public static IEnumerator<int> GetIntEnumerator(int count) => Enumerable.Range(0, count).GetEnumerator();
 
     private static Func<ITuple, object> proxyMethod(Type argsTupleType, MethodInfo methodInfo)
     {

@@ -105,7 +105,8 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
 
                     const BindingFlags bindingFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
                     var moveNextMethod = getEnumMethod.ReturnType.GetMethod(nameof(IEnumerator.MoveNext))
-                                      ?? getEnumMethod.ReturnType.GetMethods(bindingFlags).FirstOrDefault(x => x.Name.EndsWith("." + nameof(IEnumerator.MoveNext)));
+                                      ?? getEnumMethod.ReturnType.GetMethods(bindingFlags).FirstOrDefault(x => x.Name.EndsWith("." + nameof(IEnumerator.MoveNext)))
+                                      ?? (getEnumMethod.ReturnType.IsAssignableTo(typeof(IEnumerator)) ? typeof(IEnumerator).GetMethod(nameof(IEnumerator.MoveNext)) : null);
 
                     var getCurrentMethod = getEnumMethod.ReturnType.GetMethod("get_" + nameof(IEnumerator.Current))
                                    ?? getEnumMethod.ReturnType.GetMethods(bindingFlags).FirstOrDefault(x => x.Name.EndsWith("get_" + nameof(IEnumerator.Current)));

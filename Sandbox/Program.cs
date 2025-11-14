@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using GoLang.StandardLibrary;
@@ -24,21 +25,12 @@ namespace Sandbox
             });
         }
 
-        private class MyClass
-        {
-            public void MyMethod()
-            {
-                Console.WriteLine("hello");
-            }
-        }
-
         public static void Test3()
         {
-            //var ctors = typeof(Action).GetConstructors();
-
-            var myInst = new MyClass();
-            //var action = ctors[0].Invoke([myInst, typeof(MyClass).GetMethods()[0].]);
-            var action = new Action(myInst.MyMethod);
+            foreach(var i in Enumerable.Range(0, 10))
+            {
+                Console.WriteLine(i);
+            }
         }
 
         static void Main(string[] args)
@@ -70,18 +62,18 @@ namespace Sandbox
 
                 var channel = Channel.CreateUnbounded<int>();
 
-                var type = newAssembly.GetTypes()[1];
-                var instance = Activator.CreateInstance(type);
-                type.GetField("<var>c")!.SetValue(instance, channel.Reader);
-                type.GetMethod("Invoke")!.Invoke(instance, null);
+                //var type = newAssembly.GetTypes()[1];
+                //var instance = Activator.CreateInstance(type);
+                //type.GetField("<var>c")!.SetValue(instance, channel.Reader);
+                //type.GetMethod("Invoke")!.Invoke(instance, null);
 
-                for (var i = 0; i < 10; i++)
-                {
-                    Thread.Sleep(1000);
-                    channel.Writer.TryWrite(i);
-                }
+                //for (var i = 0; i < 10; i++)
+                //{
+                //    Thread.Sleep(1000);
+                //    channel.Writer.TryWrite(i);
+                //}
 
-                //mainType.GetMethod("main")!.Invoke(null, null);
+                mainType.GetMethod("main")!.Invoke(null, null);
             }
             catch (Exception e)
             {

@@ -3,19 +3,10 @@
 import "fmt"
 import "time"
 
-
-func output(c <-chan int) {
-	for i:= 0; ; i++ {
-		var v = <-c;
-		fmt.Print(i, v, "\n");
+func main() {
+	for index := range 10000 {
+		time.Sleep(time.Second * 1)
+		fmt.Print(time.Second * 1, index, "\n")
+		//fmt.Print(index, "\n")
 	}
 }
-
-/*func main() {
-	c := make(chan int, 100)
-	go output(c)
-	for index := range 10000 {
-		c <- index
-		time.Sleep(1 * time.Second)
-	}
-}*/
