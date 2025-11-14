@@ -48,16 +48,16 @@ public class GoLangAssemblyBuilder
             package.Files.Add(new FileContext(fileInfo.Name, package) { Ast = fileInfo.Ast });
         }
 
-        foreach (var package in context.OwnPackages.Values.SelectMany(x => x.Files))
+        foreach (var fileContext in context.OwnPackages.Values.SelectMany(x => x.Files))
         {
-            if (package.Ast is null)
+            if (fileContext.Ast is null)
                 continue;
 
-            foreach (var import in package.Ast.Children.Where(x => x.FragmentName == "ImportDecl"))
+            foreach (var import in fileContext.Ast.Children.Where(x => x.FragmentName == "ImportDecl"))
             {
                 var importPath = StringConversions.Unquote(import["path"]!.Value).str!;
                 var importName = import["name"]?.Value ?? importPath;
-                package.Imports.Add(importName, context.AvailablePackages[importPath]);
+                fileContext.Imports.Add(importName, context.AvailablePackages[importPath]);
             }
         }
 
@@ -68,23 +68,20 @@ public class GoLangAssemblyBuilder
     {
         var assembly = new PersistedAssemblyBuilder(AssemblyName, _goLangStandardLibrary);
         var moduleBuilder = assembly.DefineDynamicModule(AssemblyName.FullName);
-        var scopesManager = new ScopesManager();
-        var packageCompiler = new PackageProcessor(scopesManager);
+        var rootScope = new Scope(moduleBuilder);
+        var packageCompiler = new PackageProcessor();
 
         foreach (var package in context.OwnPackages.Values)
-        {
-            package.ClrModule = moduleBuilder;
             packageCompiler.DefinePackage(package, moduleBuilder);
-        }
 
         foreach (var package in context.OwnPackages.Values)
             packageCompiler.DefinePackageTypes(package, moduleBuilder);
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.DefinePackageFunctions(package, moduleBuilder);
+            packageCompiler.DefinePackageFunctions(package, rootScope);
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.Build(package, moduleBuilder);
+            packageCompiler.Build(package, rootScope);
 
         var entryPoint = context.OwnPackages.TryGetValue("main", out var pack)
                       && pack.Functions.TryGetValue("main", out var func)
@@ -97,16 +94,17 @@ public class GoLangAssemblyBuilder
     {
         var packageName = (packageAttr ?? type.GetCustomAttribute<GoLangPackageAttribute>())?.Name ?? type.FullName ?? type.Name;
         var package = new PackageContext(packageName);
+        var scope = new Scope(package);
         foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
         {
             var name = field.GetCustomAttribute<GoLangAliasAttribute>()?.Alias ?? field.Name;
-            package.Variables.Add(name, new Variable(name, field.FieldType, null) { ClrFieldInfo = field });
+            package.Variables.Add(name, new Variable(name, field.FieldType, scope) { ClrFieldInfo = field });
         }
 
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Static))
         {
             var name = property.GetCustomAttribute<GoLangAliasAttribute>()?.Alias ?? property.Name;
-            package.Variables.Add(name, new Variable(name, property.PropertyType, null) { ClrPropertyInfo = property });
+            package.Variables.Add(name, new Variable(name, property.PropertyType, scope) { ClrPropertyInfo = property });
         }
 
         foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Static))

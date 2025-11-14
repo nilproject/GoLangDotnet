@@ -6,9 +6,9 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class GoStmtProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class GoStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var functionIdentifier = treeNode.Children[1];
 
@@ -23,7 +23,7 @@ internal class GoStmtProcessor(ProcessorsRepository processors, ScopesManager sc
                 functionIdentifier = functionIdentifier.Children[0];
         }
 
-        var function = scopesManager.ResolveEntity(functionIdentifier) as FunctionContext;
+        var function = scope.ResolveEntity(functionIdentifier) as FunctionContext;
         if (function == null)
             throw new InvalidOperationException(treeNode.Children[1].Value + " is not a function");
 
@@ -39,7 +39,7 @@ internal class GoStmtProcessor(ProcessorsRepository processors, ScopesManager sc
         //    types[i] = result[^1].ResultType;
         //}
 
-        var types = Utils.AddArguments(processors, function, result, arguments, method);
+        var types = Utils.AddArguments(processors, function, result, arguments, scope);
         
         var tupleType = Utils.MakeTupleType(types);
 

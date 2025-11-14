@@ -4,13 +4,13 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class ReturnStmtProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
-        var returnParametersInfo = function.Ast!["Signature\\Result\\Parameters"] is { } prmsAst
-            ? Utils.EnumerateParametersList(prmsAst, scopesManager).ToArray()
-            : [new ParameterListItem("", function.ClrMethodInfo!.ReturnType, false)];
+        var returnParametersInfo = scope.Function.Ast!["Signature\\Result\\Parameters"] is { } prmsAst
+            ? Utils.EnumerateParametersList(prmsAst, scope).ToArray()
+            : [new ParameterListItem("", scope.Function.ClrMethodInfo!.ReturnType, false)];
 
         if (treeNode.Children[1].FragmentName == "ExpressionList")
         {
@@ -21,16 +21,16 @@ internal class ReturnStmtProcessor(ProcessorsRepository processors, ScopesManage
 
             foreach (var expression in list)
             {
-                foreach (var node in processors.Build(expression, function))
+                foreach (var node in processors.Build(expression, scope))
                     yield return node;
             }
 
             if (returnParametersInfo.Length > 1)
             {
-                var tupleConstructor = function.ClrMethodInfo!.ReturnType.GetConstructors()[0];
+                var tupleConstructor = scope.Function.ClrMethodInfo!.ReturnType.GetConstructors()[0];
                 yield return new CallEmitNode(tupleConstructor);
 
-                var returnVar = (Variable?)scopesManager.ResolveEntity("<temp_ret>");
+                var returnVar = (Variable?)scope.ResolveEntity("<temp_ret>");
                 yield return new StoreVariableEmitNode(returnVar ?? throw new InvalidOperationException("<temp_ret> is not defined"));
                 yield return new LoadVariableEmitNode(returnVar);
             }
@@ -39,7 +39,7 @@ internal class ReturnStmtProcessor(ProcessorsRepository processors, ScopesManage
         {
             foreach (var returnPrmInfo in returnParametersInfo)
             {
-                var returnVar = scopesManager.ResolveEntity(returnPrmInfo.Name);
+                var returnVar = scope.ResolveEntity(returnPrmInfo.Name);
                 if (returnVar is not Variable v)
                     throw new InvalidOperationException("Undefined variable \"" + returnPrmInfo.Name + "\"");
 

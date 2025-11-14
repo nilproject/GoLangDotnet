@@ -6,7 +6,7 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class ExpressionProcessor(ProcessorsRepository processors) : StatementProcessor
 {
     private static readonly (Operation id, byte priority)[] _operatorInfo;
 
@@ -41,10 +41,10 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
         _operatorInfo[op("||")] = (Operation.LogicalOr, 1);
     }
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode.Children.Length == 1 && treeNode.Children[0].FragmentName is "UnaryExpr")
-            return processors.Build(treeNode.Children[0], method);
+            return processors.Build(treeNode.Children[0], scope);
 
         var operationsStack = new Stack<(Operation id, byte priority)>();
         var expressionStack = new Stack<ExpressionTreeNode>();
@@ -59,13 +59,13 @@ internal class ExpressionProcessor(ProcessorsRepository processors, ScopesManage
                 expressionStack.Push(new(prevOperation.id, null, expressionStack.Pop(), operand));
             }
 
-            expressionStack.Push(new(Operation.None, [.. processors.Build(rightAst.Children[0], method)], null, null));
+            expressionStack.Push(new(Operation.None, [.. processors.Build(rightAst.Children[0], scope)], null, null));
             operationsStack.Push(_operatorInfo[op(rightAst.Children[1].Value)]);
 
             rightAst = rightAst.Children[2];
         }
 
-        var rightOperand = new ExpressionTreeNode(Operation.None, [.. processors.Build(rightAst, method)], null, null);
+        var rightOperand = new ExpressionTreeNode(Operation.None, [.. processors.Build(rightAst, scope)], null, null);
         while (operationsStack.Count > 0)
         {
             var prevOperation = operationsStack.Pop();

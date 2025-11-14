@@ -3,15 +3,15 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class AssignmentProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class AssignmentProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode["assign_op"]!.Value != "=")
             throw new NotImplementedException();
 
-        var targets = Utils.EnumerateExpressionList(treeNode["LeftExpression"]!).Select(x => processors.Build(x, method)).ToArray();
-        var sources = Utils.EnumerateExpressionList(treeNode["RightExpression"]!).Select(x => processors.Build(x, method)).ToArray();
+        var targets = Utils.EnumerateExpressionList(treeNode["LeftExpression"]!).Select(x => processors.Build(x, scope)).ToArray();
+        var sources = Utils.EnumerateExpressionList(treeNode["RightExpression"]!).Select(x => processors.Build(x, scope)).ToArray();
 
         if (targets.Length != sources.Length)
             throw new InvalidOperationException("Numbers of sources and targets are mismatch");

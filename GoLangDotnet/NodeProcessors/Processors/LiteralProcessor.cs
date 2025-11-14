@@ -4,9 +4,9 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class LiteralProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class LiteralProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         switch (treeNode.Children[0].FragmentName)
         {

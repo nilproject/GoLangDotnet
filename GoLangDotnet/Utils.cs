@@ -23,17 +23,13 @@ internal static class Utils
         }
     }
 
-    public static IEnumerable<ParameterListItem> EnumerateParametersList(
-        Parser.TreeNode treeNode,
-        ScopesManager? scopesManager)
+    public static IEnumerable<ParameterListItem> EnumerateParametersList(Parser.TreeNode treeNode, Scope scope)
     {
         return treeNode
                 .Enumerate("[ParameterList]\\[ParameterDecl]")
                 .SelectMany(x =>
                 {
-                    var type = scopesManager is not null
-                        ? scopesManager.ResolveEntity(x["Type"]!)!
-                        : ScopesManager.ResolveEntity(x["Type"]!, null)!;
+                    var type = scope.ResolveEntity(x["Type"]!)!;
 
                     var prms = EnumerateIdentifiers(x["[IdentifierList]"]!)
                         .Select(identifier => new ParameterListItem(identifier.Value, (TypeInfo)type, x.Children[1].Value == "..."));
@@ -84,7 +80,7 @@ internal static class Utils
         FunctionContext callingFunction,
         List<IEmitNode> result,
         Parser.TreeNode[] arguments,
-        FunctionContext currentFunction)
+        Scope scope)
     {
         var parameters = callingFunction.ClrMethodInfo!.GetParameters();
 
@@ -101,7 +97,7 @@ internal static class Utils
                 {
                     if (i < parameters.Length - 1)
                     {
-                        result.AddRange(processors.Build(arguments[i], currentFunction));
+                        result.AddRange(processors.Build(arguments[i], scope));
                         if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
                         {
                             if (arguments.Length != 1)
@@ -122,7 +118,7 @@ internal static class Utils
 
                         result.Add(new SingleOpcodeEmitNode(OpCodes.Dup));
                         result.Add(new Constant(i - (parameters.Length - 1)));
-                        result.AddRange(processors.Build(arguments[i], currentFunction));
+                        result.AddRange(processors.Build(arguments[i], scope));
 
                         if (restParamElementType != result[^1].ResultType)
                             result.AddRange(new ConvertEmitNode(result[^1].ResultType, restParamElementType));
@@ -140,7 +136,7 @@ internal static class Utils
             {
                 for (var i = 0; i < arguments.Length; i++)
                 {
-                    result.AddRange(processors.Build(arguments[i], currentFunction));
+                    result.AddRange(processors.Build(arguments[i], scope));
                     if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
                     {
                         if (arguments.Length != 1)

@@ -4,20 +4,20 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class BlockProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class BlockProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var result = new List<IEmitNode>();
 
-        using (scopesManager.NewScope())
-        using (LexicalScopeEmitNode.Scope(scopesManager.Scope, function, result))
+        using (scope = new Scope(scope))
+        using (LexicalScopeEmitNode.Scope(scope, result))
         {
             for (int i = 1; i < treeNode.Children.Length - 1; i++)
             {
                 var statement = treeNode.Children[i];
                 var lastEmitNode = null as IEmitNode;
-                foreach (var node in processors.Build(statement.Children[0], function))
+                foreach (var node in processors.Build(statement.Children[0], scope))
                     result.Add(lastEmitNode = node);
 
                 if (lastEmitNode is not null && lastEmitNode?.ResultType != typeof(void))

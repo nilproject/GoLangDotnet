@@ -4,11 +4,11 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class IncDecStmtProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class IncDecStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
-        var expression = processors.Build(treeNode.Children[0], method).ToArray();
+        var expression = processors.Build(treeNode.Children[0], scope).ToArray();
         var result = expression as IEnumerable<IEmitNode>;
 
         switch (expression[^1])

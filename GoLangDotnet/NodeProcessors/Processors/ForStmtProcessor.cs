@@ -8,14 +8,14 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var emitNodes = new List<IEmitNode>();
 
-        using (scopesManager.NewScope())
-        using (LexicalScopeEmitNode.Scope(scopesManager.Scope, function, emitNodes))
+        using (new Scope(scope))
+        using (LexicalScopeEmitNode.Scope(scope, emitNodes))
         {
             var exitLabel = new LabelEmitNode();
             var repeatLabel = new LabelEmitNode();
@@ -25,7 +25,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                 case "Block":
                 {
                     emitNodes.Add(repeatLabel);
-                    emitNodes.AddRange(processors.Build(treeNode.Children[1], function));
+                    emitNodes.AddRange(processors.Build(treeNode.Children[1], scope));
                     emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
                     break;
                 }
@@ -36,19 +36,19 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
 
                     var init = forClause["InitStmt"];
                     if (init is not null)
-                        emitNodes.AddRange(processors.Build(init, function));
+                        emitNodes.AddRange(processors.Build(init, scope));
 
                     emitNodes.Add(repeatLabel);
 
                     var condition = forClause["Condition"];
                     if (condition is not null)
-                        addCondition(function, emitNodes, exitLabel, condition);
+                        addCondition(scope, emitNodes, exitLabel, condition);
 
-                    emitNodes.AddRange(processors.Build(treeNode["Block"]!, function));
+                    emitNodes.AddRange(processors.Build(treeNode["Block"]!, scope));
 
                     var post = forClause["PostStmt"];
                     if (post is not null)
-                        emitNodes.AddRange(processors.Build(post, function));
+                        emitNodes.AddRange(processors.Build(post, scope));
 
                     emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
                     emitNodes.Add(exitLabel);
@@ -60,9 +60,9 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                 {
                     emitNodes.Add(repeatLabel);
 
-                    addCondition(function, emitNodes, exitLabel, treeNode["Condition"]!);
+                    addCondition(scope, emitNodes, exitLabel, treeNode["Condition"]!);
 
-                    emitNodes.AddRange(processors.Build(treeNode["Block"]!, function));
+                    emitNodes.AddRange(processors.Build(treeNode["Block"]!, scope));
 
                     emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
                     emitNodes.Add(exitLabel);
@@ -73,7 +73,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                 case "RangeClause":
                 {
                     var rangeClouse = treeNode.Children[1]!;
-                    emitNodes.AddRange(processors.Build(rangeClouse["Expression"]!, function));
+                    emitNodes.AddRange(processors.Build(rangeClouse["Expression"]!, scope));
 
                     var assignmentToNewVars = rangeClouse[":="] is not null;
 
@@ -162,11 +162,11 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                     Variable? enumeratorVar = null;
                     for (var i = 0; ; i++)
                     {
-                        if (scopesManager.ResolveEntity(enumVarName + "." + i) is null)
+                        if (scope.ResolveEntity(enumVarName + "." + i) is null)
                         {
                             enumVarName += "." + i;
-                            enumeratorVar = new Variable(enumVarName, boxed ? typeof(object) : getEnumMethod.ReturnType, function);
-                            scopesManager.Scope.Entities[enumVarName] = enumeratorVar;
+                            enumeratorVar = new Variable(enumVarName, boxed ? typeof(object) : getEnumMethod.ReturnType, scope);
+                            scope.Entities[enumVarName] = enumeratorVar;
                             break;
                         }
                     }
@@ -179,7 +179,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                     emitNodes.Add(new StoreVariableEmitNode(enumeratorVar));
 
                     var startOfTryCatchIndex = emitNodes.Count;
-                    var stateLabelsCount = function.StateMachine?.ResumeLabels.Count ?? 0;
+                    var stateLabelsCount = scope.Function!.StateMachine?.ResumeLabels.Count ?? 0;
 
                     using var tryFinallyScope = disposeMethod is null ? default : TryCatchFinallyBlockEmitNode.Scope(emitNodes);
 
@@ -204,8 +204,8 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                             if (isTuple || isKvp)
                                 extractValueFromTuple(emitNodes, getCurrentMethod!.ReturnType, i);
 
-                            var variable = new Variable(receivers[i].Value, sourceTypes[i], function);
-                            scopesManager.Scope.Entities.Add(variable.Name, variable);
+                            var variable = new Variable(receivers[i].Value, sourceTypes[i], scope);
+                            scope.Entities.Add(variable.Name, variable);
 
                             emitNodes.Add(new StoreVariableEmitNode(variable));
                         }
@@ -213,7 +213,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                     else
                         throw new NotImplementedException();
 
-                    emitNodes.AddRange(processors.Build(treeNode["Block"]!, function));
+                    emitNodes.AddRange(processors.Build(treeNode["Block"]!, scope));
 
                     emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
 
@@ -227,7 +227,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
                         emitNodes.Add(new CallEmitNode(disposeMethod));
                     }
 
-                    if (function.StateMachine?.ResumeLabels.Count > stateLabelsCount)
+                    if (scope.Function.StateMachine?.ResumeLabels.Count > stateLabelsCount)
                     {
                         throw new NotImplementedException();
                     }
@@ -255,9 +255,9 @@ internal class ForStmtProcessor(ProcessorsRepository processors, ScopesManager s
             result.Add(new CallEmitNode(enumValueType.GetProperties()[itemIndex].GetMethod!));
     }
 
-    private void addCondition(FunctionContext method, List<IEmitNode> result, LabelEmitNode exitLabel, Parser.TreeNode condition)
+    private void addCondition(Scope scope, List<IEmitNode> result, LabelEmitNode exitLabel, Parser.TreeNode condition)
     {
-        result.AddRange(processors.Build(condition, method));
+        result.AddRange(processors.Build(condition, scope));
         if (result[^1] is SingleOpcodeEmitNode singleOpcode)
         {
             var alterOpcode = EmitHelpers.AlternateComapreOpcodeToBranchOpcode(singleOpcode.OpCode);

@@ -6,9 +6,9 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class PrimaryExprProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode.Children[0].FragmentName == "Operand")
         {
@@ -24,13 +24,13 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
                         ? []
                         : Utils.EnumerateExpressionList(treeNode.Children[1].Children[0].Children[1]).ToArray();
 
-                    var entity = scopesManager.ResolveEntity(treeNode.Children[0]);
+                    var entity = scope.ResolveEntity(treeNode.Children[0]);
 
                     switch (entity)
                     {
                         case FunctionContext function:
                         {
-                            Utils.AddArguments(processors, function, result, prms, method);
+                            Utils.AddArguments(processors, function, result, prms, scope);
                             result.Add(new CallEmitNode(function.ClrMethodInfo!));
 
                             return result;
@@ -40,11 +40,11 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
                     }
                 }
 
-                case "Literal": return processors.LiteralProcessor.Build(treeNode.Children[^1].Children[0], method);
+                case "Literal": return processors.LiteralProcessor.Build(treeNode.Children[^1].Children[0], scope);
 
                 case "identifier":
                 {
-                    var entity = scopesManager.ResolveEntity(treeNode.Children[^1]);
+                    var entity = scope.ResolveEntity(treeNode.Children[^1]);
 
                     switch (entity)
                     {
@@ -57,7 +57,7 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
                 {
                     var result = new List<IEmitNode>();
 
-                    var entity = scopesManager.ResolveEntity(treeNode.Children[0]);
+                    var entity = scope.ResolveEntity(treeNode.Children[0]);
 
                     var indexProperty = null as PropertyInfo;
                     switch (entity)
@@ -77,7 +77,7 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors, ScopesManag
                         default: throw new NotImplementedException();
                     }
 
-                    result.AddRange(processors.Build(treeNode.Children[1].Children[0].Children[1], method));
+                    result.AddRange(processors.Build(treeNode.Children[1].Children[0].Children[1], scope));
 
                     result.Add(new GetPropertyEmitNode(indexProperty!));
 

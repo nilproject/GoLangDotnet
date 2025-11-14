@@ -21,32 +21,32 @@ internal sealed class ProcessorsRepository
     public readonly GoStmtProcessor GoStmtProcessor;
 
 #pragma warning disable CS8618
-    public ProcessorsRepository(ScopesManager scopesManager)
+    public ProcessorsRepository()
 #pragma warning restore CS8618
     {
-        object[] prms = [this, scopesManager];
+        object[] prms = [this];
         foreach(var field in typeof(ProcessorsRepository).GetFields())
             field.SetValue(this, Activator.CreateInstance(field.FieldType, prms));
     }
 
-    public IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function)
+    public IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         switch (treeNode.FragmentName)
         {
-            case "GoStmt": return GoStmtProcessor.Build(treeNode, function);
-            case "Literal": return LiteralProcessor.Build(treeNode, function);
-            case "UnaryExpr": return UnaryExprProcessor.Build(treeNode, function);
-            case "PrimaryExpr": return PrimaryExprProcessor.Build(treeNode, function);
-            case "Expression": return ExpressionProcessor.Build(treeNode, function);
-            case "SimpleStmt": return SimpleStmtProcessor.Build(treeNode, function);
-            case "Block": return BlockProcessor.Build(treeNode, function);
-            case "ReturnStmt": return ReturnStmtProcessor.Build(treeNode, function);
-            case "IfStmt": return IfStmtProcessor.Build(treeNode, function);
-            case "Assignment": return AssignmentProcessor.Build(treeNode, function);
-            case "ForStmt": return ForStmtProcessor.Build(treeNode, function);
+            case "GoStmt": return GoStmtProcessor.Build(treeNode, scope);
+            case "Literal": return LiteralProcessor.Build(treeNode, scope);
+            case "UnaryExpr": return UnaryExprProcessor.Build(treeNode, scope);
+            case "PrimaryExpr": return PrimaryExprProcessor.Build(treeNode, scope);
+            case "Expression": return ExpressionProcessor.Build(treeNode, scope);
+            case "SimpleStmt": return SimpleStmtProcessor.Build(treeNode, scope);
+            case "Block": return BlockProcessor.Build(treeNode, scope);
+            case "ReturnStmt": return ReturnStmtProcessor.Build(treeNode, scope);
+            case "IfStmt": return IfStmtProcessor.Build(treeNode, scope);
+            case "Assignment": return AssignmentProcessor.Build(treeNode, scope);
+            case "ForStmt": return ForStmtProcessor.Build(treeNode, scope);
             case "Declaration":
-            case "ShortVarDecl": return ShortVarDeclProcessor.Build(treeNode, function);
-            case "IncDecStmt": return IncDecStmtProcessor.Build(treeNode, function);
+            case "ShortVarDecl": return ShortVarDeclProcessor.Build(treeNode, scope);
+            case "IncDecStmt": return IncDecStmtProcessor.Build(treeNode, scope);
             case "StrictEqual": return [];
             default: throw new NotImplementedException();
         }

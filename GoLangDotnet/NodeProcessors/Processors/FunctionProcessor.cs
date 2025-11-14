@@ -6,26 +6,26 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsRepository processors)
+internal class FunctionProcessor(ProcessorsRepository processors)
 {
     private const MethodAttributes _methodAttributes = MethodAttributes.Static | MethodAttributes.Public | MethodAttributes.HideBySig;
     private const FieldAttributes _stateMachineFieldAttributes = FieldAttributes.RTSpecialName | FieldAttributes.Public;
 
-    public void Build(FunctionContext function, ModuleBuilder moduleBuilder)
+    public void Build(FunctionContext function, Scope scope)
     {
-        using (scopesManager.NewScope(function.File, functionContext: function))
+        using (var functionScope = new Scope(function, scope))
         {
             var methodBuilder = (function.ClrMethodInfo as MethodBuilder)!;
             var generator = methodBuilder.GetILGenerator();
 
             foreach (var prm in function.ClrMethodInfo!.GetParameters())
-                scopesManager.Scope.Entities!.Add(prm.Name!, new(prm.Name!, prm.ParameterType, function) { ClrParameterInfo = prm });
+                functionScope.Entities!.Add(prm.Name!, new(prm.Name!, prm.ParameterType, functionScope) { ClrParameterInfo = prm });
 
             if (function.ClrMethodInfo.ReturnParameter?.Name != null)
             {
                 var prm = function.ClrMethodInfo.ReturnParameter;
                 //var local = generator.DeclareLocal(prm.ParameterType);
-                scopesManager.Scope.Entities!.Add(prm.Name, new(prm.Name, prm.ParameterType, function)
+                functionScope.Entities!.Add(prm.Name, new(prm.Name, prm.ParameterType, functionScope)
                 {
                     ClrParameterInfo = prm,
                     //ClrLocalVariableInfo = local
@@ -36,12 +36,12 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
                 var result = function.Ast!["Signature\\Result"]?.Children[0];
                 if (result?.FragmentName == "Parameters")
                 {
-                    var resultParameters = Utils.EnumerateParametersList(result, scopesManager).ToArray();
+                    var resultParameters = Utils.EnumerateParametersList(result, functionScope).ToArray();
                     foreach (var parameter in resultParameters)
                     {
-                        scopesManager.Scope.Entities!.Add(
+                        functionScope.Entities!.Add(
                             parameter.Name,
-                            new(parameter.Name, parameter.Type, function)
+                            new(parameter.Name, parameter.Type, functionScope)
                             {
                                 //ClrLocalVariableInfo = generator.DeclareLocal(parameter.Type)
                             });
@@ -49,12 +49,12 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
 
                     if (resultParameters.Length > 1)
                     {
-                        scopesManager.Scope.Entities!.Add("<temp_ret>", new("<temp_ret>", methodBuilder.ReturnType, function));
+                        functionScope.Entities!.Add("<temp_ret>", new("<temp_ret>", methodBuilder.ReturnType, functionScope));
                     }
                 }
             }
 
-            var emitNodes = processors.Build(function.Ast!["Body"]!, function).ToArray();
+            var emitNodes = processors.Build(function.Ast!["Body"]!, functionScope).ToArray();
 
             if (function.StateMachine != null)
             {
@@ -103,18 +103,18 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
                 var implGenerator = implMethod.GetILGenerator();
 
                 for (int i = 0; i < emitNodes.Length; i++)
-                    emitNodes[i].Prepare(moduleBuilder, emitNodes, implGenerator);
+                    emitNodes[i].Prepare(scope.Module, emitNodes, implGenerator);
 
-                function.StateMachine.SuspendLabel.Prepare(moduleBuilder, emitNodes, implGenerator);
+                function.StateMachine.SuspendLabel.Prepare(scope.Module, emitNodes, implGenerator);
 
-                foreach (var ent in scopesManager.Scope.Entities)
+                foreach (var ent in scope.Entities)
                 {
                     ent.Value.ClrParameterInfo = null;
                     ent.Value.ClrLocalVariableInfo = implGenerator.DeclareLocal(ent.Value.Type);
                 }
 
-                var restorePrmsEmitNode = new RestoreVariablesEmitNode(function.StateMachine, scopesManager.Scope);
-                restorePrmsEmitNode.Prepare(moduleBuilder, emitNodes, implGenerator);
+                var restorePrmsEmitNode = new RestoreVariablesEmitNode(function.StateMachine, scope);
+                restorePrmsEmitNode.Prepare(scope.Module, emitNodes, implGenerator);
                 restorePrmsEmitNode.Emit(implGenerator);
 
                 static int updateLabelsIdsRange(StateLabelEmitNode stateLabelEmitNode, ref int idCounter)
@@ -165,8 +165,8 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
                 implGenerator.Emit(OpCodes.Br, stepOverLabel);
 
                 implGenerator.MarkLabel(function.StateMachine.SuspendLabel.Label!.Value);
-                var savePrmsEmitNode = new SaveVariablesEmitNode(function.StateMachine, scopesManager.Scope);
-                savePrmsEmitNode.Prepare(moduleBuilder, emitNodes, implGenerator);
+                var savePrmsEmitNode = new SaveVariablesEmitNode(function.StateMachine, scope);
+                savePrmsEmitNode.Prepare(scope.Module, emitNodes, implGenerator);
                 savePrmsEmitNode.Emit(implGenerator);
 
                 implGenerator.MarkLabel(stepOverLabel);
@@ -179,7 +179,7 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
             else
             {
                 foreach (var node in emitNodes)
-                    node.Prepare(moduleBuilder, emitNodes, generator);
+                    node.Prepare(scope.Module, emitNodes, generator);
 
                 foreach (var node in emitNodes)
                     node.Emit(generator);
@@ -190,13 +190,12 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
         }
     }
 
-    public void DefineFileFunction(Parser.TreeNode function)
+    public void DefineFileFunction(Parser.TreeNode function, Scope scope)
     {
-        var file = scopesManager.Scope.FileContext!;
         var functionName = function["FunctionName"]!.Value;
         var result = function["Signature\\Result"];
         var parametersNode = function["Signature\\Parameters"]!;
-        var parameters = parametersNode.Value is "()" ? [] : Utils.EnumerateParametersList(parametersNode, scopesManager).ToArray();
+        var parameters = parametersNode.Value is "()" ? [] : Utils.EnumerateParametersList(parametersNode, scope).ToArray();
 
         var parametersTypes = parameters!
             .Select(p =>
@@ -212,10 +211,10 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
         var resultInfo = result is null
             ? []
             : result["[Parameters]"] is { } resultPrms
-                ? Utils.EnumerateParametersList(resultPrms, scopesManager).ToArray()
+                ? Utils.EnumerateParametersList(resultPrms, scope).ToArray()
                 : [new ParameterListItem(
                         "",
-                        (TypeInfo?)ScopesManager.ResolveEntity(result!["Type"]!, file) ?? throw new InvalidOperationException("Unknown result type"),
+                        (TypeInfo?)scope.ResolveEntity(result!["Type"]!) ?? throw new InvalidOperationException("Unknown result type"),
                         false)];
 
         var resultType = resultInfo switch
@@ -227,10 +226,10 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
 
         if (result?.FragmentName == "ParameterList")
         {
-            var returnParametersInfo = Utils.EnumerateParametersList(result, scopesManager).ToArray();
+            var returnParametersInfo = Utils.EnumerateParametersList(result, scope).ToArray();
         }
 
-        var methodInfo = file.Package.ClrTypeBuilder!.DefineMethod(
+        var methodInfo = scope.Package.ClrTypeBuilder!.DefineMethod(
             functionName,
             _methodAttributes | (parameters.Length > 0 && parameters[^1].Rest ? (MethodAttributes)(1 << 30) : 0),
             resultType,
@@ -257,6 +256,6 @@ internal class FunctionProcessor(ScopesManager scopesManager, ProcessorsReposito
                 prm.SetCustomAttribute(new CustomAttributeBuilder(typeof(ParamArrayAttribute).GetConstructor(Type.EmptyTypes)!, []));
         }
 
-        file.AddFunction(methodInfo, functionName, function);
+        scope.File!.AddFunction(methodInfo, functionName, function);
     }
 }

@@ -3,7 +3,7 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class DeclarationProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class DeclarationProcessor(ProcessorsRepository processors) : StatementProcessor
 {
     private enum DeclType
     {
@@ -12,7 +12,7 @@ internal class DeclarationProcessor(ProcessorsRepository processors, ScopesManag
         Type,
     }
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var declType = DeclType.Variable;
         IEnumerable<Parser.TreeNode> declarations;
@@ -50,7 +50,6 @@ internal class DeclarationProcessor(ProcessorsRepository processors, ScopesManag
                 if (identifiers.Count != expressions.Count)
                     throw new InvalidOperationException("Mismatch numbers of identifiers and expressions");
 
-                var scope = scopesManager.Scope;
                 for (int i = 0; i < identifiers.Count; i++)
                 {
                     var ident = identifiers[i];
@@ -64,9 +63,9 @@ internal class DeclarationProcessor(ProcessorsRepository processors, ScopesManag
                     var ident = identifiers[i];
                     var expr = expressions[i];
 
-                    result.AddRange(processors.Build(expr, function));
+                    result.AddRange(processors.Build(expr, scope));
 
-                    var variable = new Variable(ident.Value, result[^1].ResultType, function);
+                    var variable = new Variable(ident.Value, result[^1].ResultType, scope);
                     variables[i] = variable;
 
                     result.Add(new StoreVariableEmitNode(variable));

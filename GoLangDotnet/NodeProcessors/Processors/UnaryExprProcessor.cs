@@ -7,12 +7,12 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class UnaryExprProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class UnaryExprProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext function)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode.Children[0].FragmentName == "PrimaryExpr")
-            return processors.PrimaryExprProcessor.Build(treeNode.Children[0], function);
+            return processors.PrimaryExprProcessor.Build(treeNode.Children[0], scope);
         else
         {
             switch (treeNode["unary_op"]!.Value)
@@ -20,11 +20,11 @@ internal class UnaryExprProcessor(ProcessorsRepository processors, ScopesManager
                 case "<-":
                 {
                     var result = new List<IEmitNode>();
-                    var stateMachine = function.StateMachine ??= new(function);
+                    var stateMachine = scope.Function!.StateMachine ??= new(scope);
 
                     result.Add(new LoadVariableEmitNode(stateMachine.State));
 
-                    result.AddRange(processors.Build(treeNode.Children[1], function));
+                    result.AddRange(processors.Build(treeNode.Children[1], scope));
                     var channelType = result[^1].ResultType;
 
                     if (channelType.GetGenericTypeDefinition() == typeof(Channel<>))
@@ -41,7 +41,7 @@ internal class UnaryExprProcessor(ProcessorsRepository processors, ScopesManager
                     var tempVar = stateMachine.TempVariables.FirstOrDefault(x => x.Type == result[^1].ResultType);
                     if (tempVar is null)
                     {
-                        tempVar = new Variable("<>temp" + stateMachine.TempVariables.Count, result[^1].ResultType, function);
+                        tempVar = new Variable("<>temp" + stateMachine.TempVariables.Count, result[^1].ResultType, scope);
                         stateMachine.TempVariables.Add(tempVar);
                     }
 

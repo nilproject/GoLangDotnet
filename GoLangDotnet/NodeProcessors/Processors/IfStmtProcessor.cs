@@ -4,22 +4,22 @@ using NiL.PG;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class IfStmtProcessor(ProcessorsRepository processors, ScopesManager scopesManager) : StatementProcessor
+internal class IfStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, FunctionContext method)
+    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var result = Enumerable.Empty<IEmitNode>();
 
         var sttmnt = treeNode["SimpleStmt"];
         if (sttmnt is not null)
-            result = result.Concat(processors.Build(sttmnt, method));
+            result = result.Concat(processors.Build(sttmnt, scope));
 
         var elseSttmnt = treeNode.Children[^1].FragmentName == "ElseStmt" ? treeNode.Children[^1] : null;
 
         var exitLabel = new LabelEmitNode();
         var elseLabel = elseSttmnt is not null ? new LabelEmitNode() : exitLabel;
 
-        var condition = processors.Build(treeNode["Expression"]!, method).ToArray();
+        var condition = processors.Build(treeNode["Expression"]!, scope).ToArray();
         switch (condition[^1])
         {
             case SingleOpcodeEmitNode singleOpcode when singleOpcode.OpCode == OpCodes.Ceq:
@@ -36,13 +36,13 @@ internal class IfStmtProcessor(ProcessorsRepository processors, ScopesManager sc
                 break;
         }
 
-        result = result.Concat(processors.Build(treeNode["Block"]!, method));
+        result = result.Concat(processors.Build(treeNode["Block"]!, scope));
 
         if (elseSttmnt is not null)
         {
             result = result
                 .Concat([new SingleOpcodeEmitNode(OpCodes.Br, exitLabel), elseLabel])
-                .Concat(processors.Build(treeNode["Else\\Block"] ?? treeNode["Else\\IfStmt"]!, method));
+                .Concat(processors.Build(treeNode["Else\\Block"] ?? treeNode["Else\\IfStmt"]!, scope));
         }
 
         result = result.Concat([exitLabel]);

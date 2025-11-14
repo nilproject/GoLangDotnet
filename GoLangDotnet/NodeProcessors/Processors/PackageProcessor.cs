@@ -2,31 +2,32 @@
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
-internal class PackageProcessor(ScopesManager scopesManager)
+internal class PackageProcessor()
 {
-    private readonly FunctionProcessor _functionCompiler = new(scopesManager, new(scopesManager));
+    private readonly FunctionProcessor _functionCompiler = new(new());
 
-    public void Build(PackageContext package, ModuleBuilder moduleBuilder)
+    public void Build(PackageContext package, Scope scope)
     {
         foreach (var method in package.Functions)
         {
             if (method.Value.Ast != null)
             {
-                _functionCompiler.Build(method.Value, moduleBuilder);
+                var fileScope = new Scope(method.Value.File!, scope);
+                _functionCompiler.Build(method.Value, fileScope);
             }
         }
 
         package.ClrTypeBuilder!.CreateType();
     }
 
-    internal void DefinePackageFunctions(PackageContext package, ModuleBuilder moduleBuilder)
+    internal void DefinePackageFunctions(PackageContext package, Scope scope)
     {
         foreach (var file in package.Files)
         {
-            using var _ = scopesManager.NewScope(file);
+            var fileScope = new Scope(file, scope);
             foreach (var function in file.Ast!.Enumerate("[TopLevelDecl]/[FunctionDecl]"))
             {
-                _functionCompiler.DefineFileFunction(function);
+                _functionCompiler.DefineFileFunction(function, fileScope);
             }
         }
     }

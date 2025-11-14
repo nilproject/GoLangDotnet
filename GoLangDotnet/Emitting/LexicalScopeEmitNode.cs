@@ -106,10 +106,11 @@ internal class LexicalScopeEmitNode : IEmitNode
         }
     }
 
-    public static ScopeController Scope(Scope scope, FunctionContext function, List<IEmitNode> emitNodes)
+    public static ScopeController Scope(Scope scope, List<IEmitNode> emitNodes)
     {
         emitNodes.Add(new LexicalScopeEmitNode { _type = TypeOfNode.Begin });
 
+        var function = scope.Function!;
         var statesCount = 0;
         var prevSuspendLabel = function.StateMachine?.SuspendLabel;
         if (function.StateMachine is not null)
