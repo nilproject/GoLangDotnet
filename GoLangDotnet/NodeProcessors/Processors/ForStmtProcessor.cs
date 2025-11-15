@@ -10,11 +10,61 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
+    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    {
+        switch (treeNode.Children[1].Name)
+        {
+            case "Block":
+            {
+                return processors.Prepare(treeNode.Children[1], scope);
+            }
+
+            case "ForClause":
+            {
+                var forClause = treeNode.Children[1];
+
+                var result = false;
+
+                var init = forClause["InitStmt"];
+                if (init is not null)
+                    result |= processors.Prepare(init, scope);
+
+                var condition = forClause["Condition"];
+                if (condition is not null)
+                    result |= processors.Prepare(condition, scope);
+
+                result |= processors.Prepare(treeNode["Block"]!, scope);
+
+                var post = forClause["PostStmt"];
+                if (post is not null)
+                    result |= processors.Prepare(post, scope);
+
+                return result;
+            }
+
+            case "Condition":
+            {
+                return processors.Prepare(treeNode["Condition"]!, scope)
+                     | processors.Prepare(treeNode["Block"]!, scope);
+            }
+
+            case "RangeClause":
+            {
+                var rangeClouse = treeNode.Children[1]!;
+                return processors.Prepare(rangeClouse["Expression"]!, scope)
+                     | processors.Prepare(treeNode["Block"]!, scope);
+            }
+
+            default: throw new NotImplementedException();
+        }
+    }
+
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var emitNodes = new List<IEmitNode>();
 
-        using (new Scope(scope))
+        scope = new Scope(scope);
+
         using (LexicalScopeEmitNode.Scope(scope, emitNodes))
         {
             var exitLabel = new LabelEmitNode();

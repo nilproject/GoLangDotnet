@@ -4,7 +4,7 @@ using System.Reflection.Emit;
 
 namespace GoLangDotnet.Emitting;
 
-internal record RestoreVariablesEmitNode(StateMachineData StateMachineData, Scope Scope) : IEmitNode
+internal record RestoreVariablesEmitNode(FunctionContext FunctionContext, Scope Scope) : IEmitNode
 {
     private const FieldAttributes _stateMachineFieldAttributes = FieldAttributes.RTSpecialName | FieldAttributes.Public;
 
@@ -12,7 +12,7 @@ internal record RestoreVariablesEmitNode(StateMachineData StateMachineData, Scop
 
     public void Emit(ILGenerator generator)
     {
-        if (StateMachineData.StateTypeBuilder == null)
+        if (FunctionContext.ExternScope == null)
             throw new InvalidOperationException();
 
         generator.Emit(OpCodes.Ldarg_0);
@@ -27,7 +27,7 @@ internal record RestoreVariablesEmitNode(StateMachineData StateMachineData, Scop
             for (var i = 0; !backedVarNames.Add(name); i++)
                 name = ent.Key + i;
 
-            ent.Value.ClrFieldInfo = StateMachineData.StateTypeBuilder.DefineField("<var>" + name, ent.Value.Type, _stateMachineFieldAttributes);
+            ent.Value.ClrFieldInfo = FunctionContext.ExternScope.DefineField("<var>" + name, ent.Value.Type, _stateMachineFieldAttributes);
 
             if (backedVarNames.Count < Scope.Entities.Count)
                 generator.Emit(OpCodes.Dup);
@@ -43,7 +43,7 @@ internal record RestoreVariablesEmitNode(StateMachineData StateMachineData, Scop
 
     public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
-        if (StateMachineData.StateTypeBuilder == null)
+        if (FunctionContext.ExternScope == null)
             throw new InvalidOperationException();
     }
 }

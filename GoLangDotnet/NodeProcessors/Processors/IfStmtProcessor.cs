@@ -6,6 +6,24 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class IfStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
+    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    {
+        var result = false;
+
+        var sttmnt = treeNode["SimpleStmt"];
+        if (sttmnt is not null)
+            result |= processors.Prepare(sttmnt, scope);
+
+        result |= processors.Prepare(treeNode["Expression"]!, scope);
+        result |= processors.Prepare(treeNode["Block"]!, scope);
+
+        var elseSttmnt = treeNode.Children[^1].FragmentName == "ElseStmt" ? treeNode.Children[^1] : null;
+        if (elseSttmnt is not null)
+            result |= processors.Prepare(treeNode["Else\\Block"] ?? treeNode["Else\\IfStmt"]!, scope);
+
+        return result;
+    }
+
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var result = Enumerable.Empty<IEmitNode>();

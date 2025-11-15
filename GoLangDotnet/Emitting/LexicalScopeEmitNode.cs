@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Reflection.Emit;
 using System.Text;
 using System.Threading.Tasks;
@@ -11,6 +12,8 @@ namespace GoLangDotnet.Emitting;
 
 internal class LexicalScopeEmitNode : IEmitNode
 {
+    private const FieldAttributes _stateMachineFieldAttributes = FieldAttributes.RTSpecialName | FieldAttributes.Public;
+
     private enum TypeOfNode
     {
         Invalid,
@@ -38,7 +41,7 @@ internal class LexicalScopeEmitNode : IEmitNode
     {
     }
 
-    public record ScopeController(Scope Scope, FunctionContext Function, List<IEmitNode> EmitNodes, int StatesCount, StateLabelEmitNode? PrevSuspendLabel) : IDisposable
+    public record ScopeController(Scope Scope, FunctionContext Function, List<IEmitNode> EmitNodes, int StatesCount, StateLabelEmitNode PrevSuspendLabel) : IDisposable
     {
         public void Dispose()
         {
@@ -46,6 +49,11 @@ internal class LexicalScopeEmitNode : IEmitNode
             {
                 if (StatesCount < Function.StateMachine.ResumeLabels.Count && Scope.Entities.Count > 0)
                 {
+                    foreach (var ent in Scope.Entities)
+                    {
+                        ent.Value.ClrFieldInfo = Function.ExternScope!.DefineField("<var>" + ent.Key, ent.Value.Type, _stateMachineFieldAttributes);
+                    }
+
                     var newResumeLabel = new StateLabelEmitNode() { Children = Function.StateMachine.ResumeLabels[StatesCount..] };
 
                     Function.StateMachine.ResumeLabels.RemoveRange(StatesCount, newResumeLabel.Children.Count);
@@ -56,15 +64,15 @@ internal class LexicalScopeEmitNode : IEmitNode
                     EmitNodes.InsertRange(1, [ // after begin
                         new SingleOpcodeEmitNode(OpCodes.Br, stepOverLabel),
                         newResumeLabel,
-                        new RestoreVariablesEmitNode(Function.StateMachine, Scope),
+                        //new RestoreVariablesEmitNode(Function.StateMachine, Scope),
                         ..newResumeLabel.Children.SelectMany(label => {
                             if (label.Children is null)
                             {
                                 return new IEmitNode[]
                                 {
                                     //new SingleOpcodeEmitNode(OpCodes.Dup),
-                                    new LoadVariableEmitNode(Function.StateMachine.State),
-                                    new LoadVariableEmitNode(Function.StateMachine.StateIndex),
+                                    new LoadVariableEmitNode(Function.ExternScopeVariable!),
+                                    new GetFieldEmitNode(Function.StateMachine.StateIndex),
                                     new SingleOpcodeEmitNode(OpCodes.Ldc_I4, new Lazy<int>(() => label.Id!.Value)),
                                     new SingleOpcodeEmitNode(OpCodes.Ceq),
                                     new SingleOpcodeEmitNode(OpCodes.Brtrue, label)
@@ -75,8 +83,8 @@ internal class LexicalScopeEmitNode : IEmitNode
                                 return
                                 [
                                     //new SingleOpcodeEmitNode(OpCodes.Dup),
-                                    new LoadVariableEmitNode(Function.StateMachine.State),
-                                    new LoadVariableEmitNode(Function.StateMachine.StateIndex),
+                                    new LoadVariableEmitNode(Function.ExternScopeVariable!),
+                                    new GetFieldEmitNode(Function.StateMachine.StateIndex),
                                     new SingleOpcodeEmitNode(OpCodes.Ldc_I4, new Lazy<int>(() => label.ChildrenIdRangeEnd!.Value)),
                                     new SingleOpcodeEmitNode(OpCodes.Clt),
                                     new SingleOpcodeEmitNode(OpCodes.Brtrue, label)
@@ -90,12 +98,12 @@ internal class LexicalScopeEmitNode : IEmitNode
                     EmitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, pathTroughtLabel));
 
                     EmitNodes.Add(Function.StateMachine.SuspendLabel);
-                    Function.StateMachine.SuspendLabel = PrevSuspendLabel ?? new StateLabelEmitNode()
-                    {
-                        Children = [Function.StateMachine.SuspendLabel]
-                    };
 
-                    EmitNodes.Add(new SaveVariablesEmitNode(Function.StateMachine, Scope));
+                    PrevSuspendLabel.Children ??= [];
+                    PrevSuspendLabel.Children.Add(Function.StateMachine.SuspendLabel);
+                    Function.StateMachine.SuspendLabel = PrevSuspendLabel;
+
+                    //EmitNodes.Add(new SaveVariablesEmitNode(Function.StateMachine, Scope));
                     EmitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, Function.StateMachine.SuspendLabel));
 
                     EmitNodes.Add(pathTroughtLabel);
@@ -112,7 +120,7 @@ internal class LexicalScopeEmitNode : IEmitNode
 
         var function = scope.Function!;
         var statesCount = 0;
-        var prevSuspendLabel = function.StateMachine?.SuspendLabel;
+        var prevSuspendLabel = function.StateMachine?.SuspendLabel ?? new();
         if (function.StateMachine is not null)
         {
             function.StateMachine.SuspendLabel = new StateLabelEmitNode();

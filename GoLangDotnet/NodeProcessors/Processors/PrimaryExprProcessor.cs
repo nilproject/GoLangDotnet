@@ -8,6 +8,63 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class PrimaryExprProcessor(ProcessorsRepository processors) : StatementProcessor
 {
+    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    {
+        if (treeNode.Children[0].FragmentName == "Operand")
+        {
+            switch (treeNode.Children[^1].Children[0].FragmentName)
+            {
+                case "Arguments":
+                {
+                    var entity = scope.ResolveEntity(treeNode.Children[0]);
+                    var result = false;
+                    switch (entity)
+                    {
+                        case FunctionContext function:
+                        {
+                            if (function.ReturnType.IsConstructedGenericType
+                                && function.ReturnType.GetGenericTypeDefinition() == typeof(ValueTask<>))
+                            {
+                                if (scope.Function!.StateMachine is null)
+                                {
+                                    scope.Function.ReturnType = typeof(ValueTask<>).MakeGenericType(scope.Function.ReturnType);
+                                    scope.Function.StateMachine ??= new();
+                                    result = true;
+                                }
+                            }
+
+                            break;
+                        }
+
+                        default: throw new InvalidOperationException("Non-callable entity");
+                    }
+
+                    result |= Utils
+                        .EnumerateExpressionList(treeNode.Children[1].Children[0].Children[1])
+                        .Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
+
+                    return result;
+                }
+
+                case "Literal": return processors.LiteralProcessor.Prepare(treeNode.Children[^1].Children[0], scope);
+
+                case "identifier":
+                {
+                    return false;
+                }
+
+                case "Index":
+                {
+                    return processors.Prepare(treeNode.Children[1].Children[0].Children[1], scope);
+                }
+
+                default: throw new NotImplementedException();
+            }
+        }
+        else
+            throw new NotImplementedException();
+    }
+
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode.Children[0].FragmentName == "Operand")
@@ -33,6 +90,12 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors) : Statement
                             Utils.AddArguments(processors, function, result, prms, scope);
                             result.Add(new CallEmitNode(function.ClrMethodInfo!));
 
+                            if (function.ReturnType.IsConstructedGenericType
+                                && function.ReturnType.GetGenericTypeDefinition() == typeof(ValueTask<>))
+                            {
+                                throw new NotImplementedException();
+                            }
+
                             return result;
                         }
 
@@ -49,6 +112,7 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors) : Statement
                     switch (entity)
                     {
                         case Variable variable: return [new LoadVariableEmitNode(variable)];
+                        case Field field: return [new GetFieldEmitNode(field)];
                         default: throw new NotImplementedException();
                     }
                 }

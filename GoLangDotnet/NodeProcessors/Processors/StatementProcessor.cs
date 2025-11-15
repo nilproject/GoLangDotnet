@@ -8,4 +8,6 @@ internal abstract class StatementProcessor
     public abstract IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope);
 
     public abstract bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors);
+
+    public abstract bool Prepare(Parser.TreeNode treeNode, Scope scope);
 }

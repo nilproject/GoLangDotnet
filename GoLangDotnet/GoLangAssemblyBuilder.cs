@@ -55,7 +55,7 @@ public class GoLangAssemblyBuilder
 
             foreach (var import in fileContext.Ast.Children.Where(x => x.FragmentName == "ImportDecl"))
             {
-                var importPath = StringConversions.Unquote(import["path"]!.Value).str!;
+                var (importPath, _, _) = StringConversions.Unquote(import["path"]!.Value, true);
                 var importName = import["name"]?.Value ?? importPath;
                 fileContext.Imports.Add(importName, context.AvailablePackages[importPath]);
             }
@@ -80,6 +80,16 @@ public class GoLangAssemblyBuilder
         foreach (var package in context.OwnPackages.Values)
             packageCompiler.DefinePackageFunctions(package, rootScope);
 
+        while (true)
+        {
+            var repeat = false;
+            foreach (var package in context.OwnPackages.Values)
+                repeat |= packageCompiler.PreparePackage(package, rootScope);
+
+            if (!repeat)
+                break;
+        }
+
         foreach (var package in context.OwnPackages.Values)
             packageCompiler.Build(package, rootScope);
 
@@ -94,23 +104,29 @@ public class GoLangAssemblyBuilder
     {
         var packageName = (packageAttr ?? type.GetCustomAttribute<GoLangPackageAttribute>())?.Name ?? type.FullName ?? type.Name;
         var package = new PackageContext(packageName);
-        var scope = new Scope(package);
         foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
         {
             var name = field.GetCustomAttribute<GoLangAliasAttribute>()?.Alias ?? field.Name;
-            package.Variables.Add(name, new Variable(name, field.FieldType, scope) { ClrFieldInfo = field });
+            package.Fields.Add(name, new Field(name, field.FieldType) { ClrFieldInfo = field });
         }
 
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Static))
         {
             var name = property.GetCustomAttribute<GoLangAliasAttribute>()?.Alias ?? property.Name;
-            package.Variables.Add(name, new Variable(name, property.PropertyType, scope) { ClrPropertyInfo = property });
+            package.Fields.Add(name, new Field(name, property.PropertyType) { ClrPropertyInfo = property });
         }
 
         foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Static))
         {
             var name = method.GetCustomAttribute<GoLangAliasAttribute>()?.Alias ?? method.Name;
-            package.AddFunction(method, name, null, null);
+            var prms = method.GetParameters();
+            package.Functions.Add(name, new FunctionContext(name, null, null)
+            {
+                ClrMethodInfo = method,
+                ParametersTypes = [.. prms.Select(x => x.ParameterType)],
+                ReturnType = method.ReturnType,
+                ContainsRestParamter = prms.Length > 0 && (prms[^1].Member.GetCustomAttribute<ParamArrayAttribute>() is not null)
+            });
         }
 
         return package;

@@ -25,52 +25,69 @@ internal sealed class ProcessorsRepository
 #pragma warning restore CS8618
     {
         object[] prms = [this];
-        foreach(var field in typeof(ProcessorsRepository).GetFields())
+        foreach (var field in typeof(ProcessorsRepository).GetFields())
             field.SetValue(this, Activator.CreateInstance(field.FieldType, prms));
     }
 
     public IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
-        switch (treeNode.FragmentName)
+        return treeNode.FragmentName switch
         {
-            case "GoStmt": return GoStmtProcessor.Build(treeNode, scope);
-            case "Literal": return LiteralProcessor.Build(treeNode, scope);
-            case "UnaryExpr": return UnaryExprProcessor.Build(treeNode, scope);
-            case "PrimaryExpr": return PrimaryExprProcessor.Build(treeNode, scope);
-            case "Expression": return ExpressionProcessor.Build(treeNode, scope);
-            case "SimpleStmt": return SimpleStmtProcessor.Build(treeNode, scope);
-            case "Block": return BlockProcessor.Build(treeNode, scope);
-            case "ReturnStmt": return ReturnStmtProcessor.Build(treeNode, scope);
-            case "IfStmt": return IfStmtProcessor.Build(treeNode, scope);
-            case "Assignment": return AssignmentProcessor.Build(treeNode, scope);
-            case "ForStmt": return ForStmtProcessor.Build(treeNode, scope);
-            case "Declaration":
-            case "ShortVarDecl": return ShortVarDeclProcessor.Build(treeNode, scope);
-            case "IncDecStmt": return IncDecStmtProcessor.Build(treeNode, scope);
-            case "StrictEqual": return [];
-            default: throw new NotImplementedException();
-        }
+            "GoStmt" => GoStmtProcessor.Build(treeNode, scope),
+            "Literal" => LiteralProcessor.Build(treeNode, scope),
+            "UnaryExpr" => UnaryExprProcessor.Build(treeNode, scope),
+            "PrimaryExpr" => PrimaryExprProcessor.Build(treeNode, scope),
+            "Expression" => ExpressionProcessor.Build(treeNode, scope),
+            "SimpleStmt" => SimpleStmtProcessor.Build(treeNode, scope),
+            "Block" => BlockProcessor.Build(treeNode, scope),
+            "ReturnStmt" => ReturnStmtProcessor.Build(treeNode, scope),
+            "IfStmt" => IfStmtProcessor.Build(treeNode, scope),
+            "Assignment" => AssignmentProcessor.Build(treeNode, scope),
+            "ForStmt" => ForStmtProcessor.Build(treeNode, scope),
+            "Declaration" or "ShortVarDecl" => ShortVarDeclProcessor.Build(treeNode, scope),
+            "IncDecStmt" => IncDecStmtProcessor.Build(treeNode, scope),
+            "StrictEqual" => [],
+            _ => throw new NotImplementedException(),
+        };
     }
 
-    internal bool CheckReturnPresence(Parser.TreeNode treeNode)
+    public bool CheckReturnPresence(Parser.TreeNode treeNode)
     {
-        switch (treeNode.FragmentName)
+        return treeNode.FragmentName switch
         {
-            case "ReturnStmt": return true;
+            "ReturnStmt" => true,
+            "GoStmt" or 
+            "Literal" or 
+            "UnaryExpr" or 
+            "PrimaryExpr" or 
+            "Expression" or 
+            "SimpleStmt" or 
+            "StrictEqual" => false,
+            "Block" => BlockProcessor.CheckReturnPresence(treeNode, this),
+            "IfStmt" => IfStmtProcessor.CheckReturnPresence(treeNode, this),
+            _ => throw new NotImplementedException(),
+        };
+    }
 
-            case "GoStmt":
-            case "Literal":
-            case "UnaryExpr":
-            case "PrimaryExpr":
-            case "Expression":
-            case "SimpleStmt":
-            case "StrictEqual":
-                return false;
-
-            case "Block": return BlockProcessor.CheckReturnPresence(treeNode, this);
-            case "IfStmt": return IfStmtProcessor.CheckReturnPresence(treeNode, this);
-
-            default: throw new NotImplementedException();
-        }
+    public bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    {
+        return treeNode.FragmentName switch
+        {
+            "GoStmt" => GoStmtProcessor.Prepare(treeNode, scope),
+            "Literal" => LiteralProcessor.Prepare(treeNode, scope),
+            "UnaryExpr" => UnaryExprProcessor.Prepare(treeNode, scope),
+            "PrimaryExpr" => PrimaryExprProcessor.Prepare(treeNode, scope),
+            "Expression" => ExpressionProcessor.Prepare(treeNode, scope),
+            "SimpleStmt" => SimpleStmtProcessor.Prepare(treeNode, scope),
+            "Block" => BlockProcessor.Prepare(treeNode, scope),
+            "ReturnStmt" => ReturnStmtProcessor.Prepare(treeNode, scope),
+            "IfStmt" => IfStmtProcessor.Prepare(treeNode, scope),
+            "Assignment" => AssignmentProcessor.Prepare(treeNode, scope),
+            "ForStmt" => ForStmtProcessor.Prepare(treeNode, scope),
+            "Declaration" or "ShortVarDecl" => ShortVarDeclProcessor.Prepare(treeNode, scope),
+            "IncDecStmt" => IncDecStmtProcessor.Prepare(treeNode, scope),
+            "StrictEqual" => false,
+            _ => throw new NotImplementedException(),
+        };
     }
 }

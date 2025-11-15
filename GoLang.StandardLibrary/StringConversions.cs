@@ -9,15 +9,6 @@ public class StringConversions
 {
     private const string ErrSyntax = "invalid syntax";
 
-    public static (string? str, Error? error) Unquote(string str)
-    {
-        var (@out, rem, err) = Unquote(str, true);
-        if (rem.Length > 0)
-            return ("", ErrSyntax);
-
-        return (@out, err);
-    }
-
     public static string Itoa(int i) => i.ToString(CultureInfo.InvariantCulture);
 
     public static (string @out, string? rem, Error? error) Unquote(string @in, bool unescape)

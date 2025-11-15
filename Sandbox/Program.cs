@@ -21,13 +21,13 @@ namespace Sandbox
 
             Channel<int> channel = Channel.CreateUnbounded<int>(new UnboundedChannelOptions
             {
-                
+
             });
         }
 
         public static void Test3()
         {
-            foreach(var i in Enumerable.Range(0, 10))
+            foreach (var i in Enumerable.Range(0, 10))
             {
                 Console.WriteLine(i);
             }
@@ -62,18 +62,18 @@ namespace Sandbox
 
                 var channel = Channel.CreateUnbounded<int>();
 
-                //var type = newAssembly.GetTypes()[1];
-                //var instance = Activator.CreateInstance(type);
-                //type.GetField("<var>c")!.SetValue(instance, channel.Reader);
-                //type.GetMethod("Invoke")!.Invoke(instance, null);
+                var type = newAssembly.GetTypes().First(x => x.Name.Contains("async"));
+                var instance = Activator.CreateInstance(type);
+                type.GetField("<var>c")!.SetValue(instance, channel.Reader);
+                type.GetMethod("Invoke")!.Invoke(instance, null);
 
-                //for (var i = 0; i < 10; i++)
-                //{
-                //    Thread.Sleep(1000);
-                //    channel.Writer.TryWrite(i);
-                //}
+                for (var i = 0; i < 10; i++)
+                {
+                    Thread.Sleep(1000);
+                    channel.Writer.TryWrite(i);
+                }
 
-                mainType.GetMethod("main")!.Invoke(null, null);
+                //mainType.GetMethod("main")!.Invoke(null, null);
             }
             catch (Exception e)
             {

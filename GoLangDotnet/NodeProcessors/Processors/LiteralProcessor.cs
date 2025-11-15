@@ -6,6 +6,11 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class LiteralProcessor(ProcessorsRepository processors) : StatementProcessor
 {
+    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    {
+        return false;
+    }
+
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         switch (treeNode.Children[0].FragmentName)
@@ -16,7 +21,7 @@ internal class LiteralProcessor(ProcessorsRepository processors) : StatementProc
                 {
                     case "string_lit":
                     {
-                        var value = StringConversions.Unquote(treeNode.Children[0].Children[0].Value).str;
+                        var (value, _, _) = StringConversions.Unquote(treeNode.Children[0].Children[0].Value, true);
 
                         //var moduleBuilder = method.Package.ClrModule as ModuleBuilder;
                         //var stringId = moduleBuilder!.GetStringMetadataToken(value!);

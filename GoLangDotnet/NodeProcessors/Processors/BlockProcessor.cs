@@ -6,11 +6,27 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class BlockProcessor(ProcessorsRepository processors) : StatementProcessor
 {
+    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    {
+        var result = false;
+        scope = new Scope(scope);
+
+        for (int i = 1; i < treeNode.Children.Length - 1; i++)
+        {
+            var statement = treeNode.Children[i];
+            var lastEmitNode = null as IEmitNode;
+            result |= processors.Prepare(statement.Children[0], scope);
+        }
+
+        return result;
+    }
+
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var result = new List<IEmitNode>();
 
-        using (scope = new Scope(scope))
+        scope = new Scope(scope);
+
         using (LexicalScopeEmitNode.Scope(scope, result))
         {
             for (int i = 1; i < treeNode.Children.Length - 1; i++)

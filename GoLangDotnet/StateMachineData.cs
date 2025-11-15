@@ -3,13 +3,12 @@ using GoLangDotnet.Emitting;
 
 namespace GoLangDotnet;
 
-internal sealed class StateMachineData(Scope scope)
+internal sealed class StateMachineData()
 {
-    public readonly Variable ContinueAction = new("<>continueAction",typeof(Action), scope);
-    public readonly Variable StateIndex = new("<>stateIndex", typeof(int), scope);
-    public readonly Variable State = new("<>state", typeof(object), scope);
-    public readonly List<Variable> TempVariables = [];
+    public readonly Field ContinueAction = new("<>continueAction",typeof(Action));
+    public readonly Field StateIndex = new("<>stateIndex", typeof(int));
+    public readonly Field State = new("<>state", typeof(object));
+    public readonly List<Field> TempVariables = [];
     public readonly List<StateLabelEmitNode> ResumeLabels = [];
-    public TypeBuilder? StateTypeBuilder;
     public StateLabelEmitNode SuspendLabel = new();
 }

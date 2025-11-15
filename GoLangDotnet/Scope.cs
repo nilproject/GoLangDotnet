@@ -6,7 +6,7 @@ using NiL.PG;
 
 namespace GoLangDotnet;
 
-internal class Scope : IDisposable
+internal class Scope
 {
     public readonly Scope? Parent;
     public readonly FileContext? File;
@@ -50,10 +50,6 @@ internal class Scope : IDisposable
         Function = scope.Function;
         Module = scope.Module;
         Parent = scope;
-    }
-
-    public void Dispose()
-    {
     }
 
     public object? ResolveEntity(Parser.TreeNode identifier)
@@ -125,7 +121,7 @@ internal class Scope : IDisposable
 
                     case PackageContext package:
                     {
-                        entity = (package.Variables.TryGetValue(key, out var variable) ? variable : null)
+                        entity = (package.Fields.TryGetValue(key, out var field) ? field : null)
                               ?? (package.Types.TryGetValue(key, out var type) ? type : null)
                               ?? (package.Functions.TryGetValue(key, out var function) ? function : null as object);
                         break;

@@ -90,7 +90,7 @@ internal static class Utils
         {
             if (parameters[^1].ParameterType.HasElementType
                 && (parameters[^1].Member is not null && parameters[^1].GetCustomAttribute<ParamArrayAttribute>() != null
-                    || (callingFunction.ClrMethodInfo.Attributes & (MethodAttributes)(1 << 30)) != 0))
+                    || callingFunction.ContainsRestParamter))
             {
                 var restParamElementType = parameters[^1].ParameterType.GetElementType()!;
                 for (var i = 0; i < arguments.Length; i++)
@@ -163,6 +163,6 @@ internal static class Utils
             }
         }
 
-        return types.ToArray();
+        return [.. types];
     }
 }

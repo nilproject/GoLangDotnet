@@ -6,6 +6,11 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class IncDecStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
+    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    {
+        return processors.Prepare(treeNode.Children[0], scope);
+    }
+
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var expression = processors.Build(treeNode.Children[0], scope).ToArray();

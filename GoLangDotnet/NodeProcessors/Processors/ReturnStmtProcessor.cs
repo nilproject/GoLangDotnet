@@ -6,6 +6,13 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
+    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    {
+        return Utils
+            .EnumerateExpressionList(treeNode.Children[1])
+            .Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
+    }
+
     public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
     {
         var returnParametersInfo = scope.Function.Ast!["Signature\\Result\\Parameters"] is { } prmsAst

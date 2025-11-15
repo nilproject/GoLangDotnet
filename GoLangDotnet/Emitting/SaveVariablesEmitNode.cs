@@ -3,13 +3,13 @@ using System.Reflection.Emit;
 
 namespace GoLangDotnet.Emitting;
 
-internal record SaveVariablesEmitNode(StateMachineData StateMachineData, Scope Scope) : IEmitNode
+internal record SaveVariablesEmitNode(FunctionContext FunctionContext, Scope Scope) : IEmitNode
 {
     public Type ResultType => typeof(void);
 
     public void Emit(ILGenerator generator)
     {
-        if (StateMachineData.StateTypeBuilder == null)
+        if (FunctionContext.ExternScope == null)
             throw new InvalidOperationException();
 
         generator.Emit(OpCodes.Ldarg_0);
@@ -34,7 +34,7 @@ internal record SaveVariablesEmitNode(StateMachineData StateMachineData, Scope S
 
     public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
     {
-        if (StateMachineData.StateTypeBuilder == null)
+        if (FunctionContext.ExternScope == null)
             throw new InvalidOperationException();
     }
 }
