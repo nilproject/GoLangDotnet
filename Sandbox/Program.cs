@@ -60,8 +60,8 @@ namespace Sandbox
                 //var test3 = mainType.GetMethod("tupleReturn")!.Invoke(null, []);
                 File.WriteAllBytes("output.dll", new ReadOnlySpan<byte>(memoryStream.GetBuffer(), 0, (int)memoryStream.Length));
 
+#if true
                 var channel = Channel.CreateUnbounded<int>();
-
                 var type = newAssembly.GetTypes().First(x => x.Name.Contains("async"));
                 var instance = Activator.CreateInstance(type);
                 type.GetField("<var>c")!.SetValue(instance, channel.Reader);
@@ -72,8 +72,9 @@ namespace Sandbox
                     Thread.Sleep(1000);
                     channel.Writer.TryWrite(i);
                 }
-
-                //mainType.GetMethod("main")!.Invoke(null, null);
+#else
+                mainType.GetMethod("main")!.Invoke(null, null);
+#endif
             }
             catch (Exception e)
             {

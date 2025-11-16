@@ -41,27 +41,27 @@ internal class ExpressionProcessor(ProcessorsRepository processors) : StatementP
         _operatorInfo[op("||")] = (Operation.LogicalOr, 1);
     }
 
-    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    if (treeNode.Children.Length == 1 && treeNode.Children[0].FragmentName is "UnaryExpr")
+    //        return processors.Prepare(treeNode.Children[0], scope);
+
+    //    var result = false;
+    //    var rightAst = treeNode;
+    //    while (rightAst.Children.Length > 1)
+    //    {
+    //        result |= processors.Prepare(rightAst.Children[0], scope);
+    //        rightAst = rightAst.Children[2];
+    //    }
+
+    //    result |= processors.Prepare(rightAst, scope);
+    //    return result;
+    //}
+
+    public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode.Children.Length == 1 && treeNode.Children[0].FragmentName is "UnaryExpr")
-            return processors.Prepare(treeNode.Children[0], scope);
-
-        var result = false;
-        var rightAst = treeNode;
-        while (rightAst.Children.Length > 1)
-        {
-            result |= processors.Prepare(rightAst.Children[0], scope);
-            rightAst = rightAst.Children[2];
-        }
-
-        result |= processors.Prepare(rightAst, scope);
-        return result;
-    }
-
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
-    {
-        if (treeNode.Children.Length == 1 && treeNode.Children[0].FragmentName is "UnaryExpr")
-            return processors.Build(treeNode.Children[0], scope);
+            return processors.BuildEmitNodes(treeNode.Children[0], scope);
 
         var operationsStack = new Stack<(Operation id, byte priority)>();
         var expressionStack = new Stack<ExpressionTreeNode>();
@@ -76,13 +76,13 @@ internal class ExpressionProcessor(ProcessorsRepository processors) : StatementP
                 expressionStack.Push(new(prevOperation.id, null, expressionStack.Pop(), operand));
             }
 
-            expressionStack.Push(new(Operation.None, [.. processors.Build(rightAst.Children[0], scope)], null, null));
+            expressionStack.Push(new(Operation.None, [.. processors.BuildEmitNodes(rightAst.Children[0], scope)], null, null));
             operationsStack.Push(_operatorInfo[op(rightAst.Children[1].Value)]);
 
             rightAst = rightAst.Children[2];
         }
 
-        var rightOperand = new ExpressionTreeNode(Operation.None, [.. processors.Build(rightAst, scope)], null, null);
+        var rightOperand = new ExpressionTreeNode(Operation.None, [.. processors.BuildEmitNodes(rightAst, scope)], null, null);
         while (operationsStack.Count > 0)
         {
             var prevOperation = operationsStack.Pop();

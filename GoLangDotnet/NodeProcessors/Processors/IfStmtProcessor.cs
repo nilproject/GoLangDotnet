@@ -6,38 +6,38 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class IfStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    {
-        var result = false;
+    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    var result = false;
 
-        var sttmnt = treeNode["SimpleStmt"];
-        if (sttmnt is not null)
-            result |= processors.Prepare(sttmnt, scope);
+    //    var sttmnt = treeNode["SimpleStmt"];
+    //    if (sttmnt is not null)
+    //        result |= processors.Prepare(sttmnt, scope);
 
-        result |= processors.Prepare(treeNode["Expression"]!, scope);
-        result |= processors.Prepare(treeNode["Block"]!, scope);
+    //    result |= processors.Prepare(treeNode["Expression"]!, scope);
+    //    result |= processors.Prepare(treeNode["Block"]!, scope);
 
-        var elseSttmnt = treeNode.Children[^1].FragmentName == "ElseStmt" ? treeNode.Children[^1] : null;
-        if (elseSttmnt is not null)
-            result |= processors.Prepare(treeNode["Else\\Block"] ?? treeNode["Else\\IfStmt"]!, scope);
+    //    var elseSttmnt = treeNode.Children[^1].FragmentName == "ElseStmt" ? treeNode.Children[^1] : null;
+    //    if (elseSttmnt is not null)
+    //        result |= processors.Prepare(treeNode["Else\\Block"] ?? treeNode["Else\\IfStmt"]!, scope);
 
-        return result;
-    }
+    //    return result;
+    //}
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
+    public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         var result = Enumerable.Empty<IEmitNode>();
 
         var sttmnt = treeNode["SimpleStmt"];
         if (sttmnt is not null)
-            result = result.Concat(processors.Build(sttmnt, scope));
+            result = result.Concat(processors.BuildEmitNodes(sttmnt, scope));
 
         var elseSttmnt = treeNode.Children[^1].FragmentName == "ElseStmt" ? treeNode.Children[^1] : null;
 
         var exitLabel = new LabelEmitNode();
         var elseLabel = elseSttmnt is not null ? new LabelEmitNode() : exitLabel;
 
-        var condition = processors.Build(treeNode["Expression"]!, scope).ToArray();
+        var condition = processors.BuildEmitNodes(treeNode["Expression"]!, scope).ToArray();
         switch (condition[^1])
         {
             case SingleOpcodeEmitNode singleOpcode when singleOpcode.OpCode == OpCodes.Ceq:
@@ -54,13 +54,13 @@ internal class IfStmtProcessor(ProcessorsRepository processors) : StatementProce
                 break;
         }
 
-        result = result.Concat(processors.Build(treeNode["Block"]!, scope));
+        result = result.Concat(processors.BuildEmitNodes(treeNode["Block"]!, scope));
 
         if (elseSttmnt is not null)
         {
             result = result
                 .Concat([new SingleOpcodeEmitNode(OpCodes.Br, exitLabel), elseLabel])
-                .Concat(processors.Build(treeNode["Else\\Block"] ?? treeNode["Else\\IfStmt"]!, scope));
+                .Concat(processors.BuildEmitNodes(treeNode["Else\\Block"] ?? treeNode["Else\\IfStmt"]!, scope));
         }
 
         result = result.Concat([exitLabel]);

@@ -14,18 +14,45 @@ internal class Scope
     public readonly PackageContext? Package;
     public readonly ModuleBuilder? Module;
     public readonly Dictionary<string, Variable> Entities = [];
+    public IReadOnlyDictionary<object, Scope> Children => _children;
+
+    private readonly Dictionary<object, Scope> _children = new Dictionary<object, Scope>(EqualityComparer<object>.Create(ReferenceEquals, static x => x.GetHashCode()));
 
     public Scope(ModuleBuilder moduleBuilder)
     {
         Module = moduleBuilder;
     }
 
-    public Scope(PackageContext package)
+    public Scope GetChild(FunctionContext function)
+    {
+        if (!_children.TryGetValue(function, out var child))
+            _children[function] = child = new(function, this);
+
+        return child;
+    }
+
+    public Scope GetChild(FileContext fileContext)
+    {
+        if (!_children.TryGetValue(fileContext, out var child))
+            _children[fileContext] = child = new(fileContext, this);
+
+        return child;
+    }
+
+    public Scope GetChild(Parser.TreeNode treeNode)
+    {
+        if (!_children.TryGetValue(treeNode, out var child))
+            _children[treeNode] = child = new(this);
+
+        return child;
+    }
+
+    private Scope(PackageContext package)
     {
         Package = package;
     }
 
-    public Scope(Scope parent)
+    private Scope(Scope parent)
     {
         File = parent.File;
         Function = parent.Function;
@@ -34,7 +61,7 @@ internal class Scope
         Parent = parent;
     }
 
-    public Scope(FunctionContext function, Scope parent)
+    private Scope(FunctionContext function, Scope parent)
     {
         Function = function;
         File = parent.File;
@@ -43,7 +70,7 @@ internal class Scope
         Parent = parent;
     }
 
-    public Scope(FileContext file, Scope scope)
+    private Scope(FileContext file, Scope scope)
     {
         Package = file.Package;
         File = file;

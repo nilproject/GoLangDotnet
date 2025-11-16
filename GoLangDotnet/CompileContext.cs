@@ -12,7 +12,7 @@ internal record Field(string Name, Type Type)
     public PropertyInfo? ClrPropertyInfo;
 }
 
-internal record Variable(string Name, Type Type, Scope Scope)
+internal record Variable(string Name, Type Type, Scope? Scope)
 {
     public bool IsReadonly;
     public FieldInfo? ClrFieldInfo;
@@ -21,7 +21,7 @@ internal record Variable(string Name, Type Type, Scope Scope)
 
     public bool IsBacked => (ClrLocalVariableInfo is not null || ClrParameterInfo is not null) && ClrFieldInfo != null;
 
-    public readonly HashSet<FunctionContext> ReferringFunctions = Scope.Function is not null ? [Scope.Function] : [];
+    public readonly HashSet<FunctionContext> ReferringFunctions = Scope?.Function is not null ? [Scope.Function] : [];
 }
 
 internal record FunctionContext(string Name, FileContext? File, FunctionContext? ParentFunction)
@@ -34,10 +34,14 @@ internal record FunctionContext(string Name, FileContext? File, FunctionContext?
     public Variable? ExternScopeVariable;
     public List<FunctionContext>? DirectlyCalledBy;
     public List<FunctionContext>? DirectlyCallsTo;
+    public required ParameterItem[] Returns;
+    public required ParameterItem[] Parameters;
     public required Type ReturnType;
-    public required Type[] ParametersTypes;
     public required bool ContainsRestParamter;
+    public IEmitNode[]? EmitNodes;
     public bool IsPublic => !string.IsNullOrWhiteSpace(Name) && char.ToUpper(Name[0]) == Name[0];
+
+    public override int GetHashCode() => Name.GetHashCode();
 }
 
 internal record TypeContext(string Name, PackageContext Package)
@@ -60,6 +64,8 @@ internal record FileContext(string Name, PackageContext Package)
 {
     public Parser.TreeNode? Ast;
     public readonly Dictionary<string, PackageContext> Imports = [];
+
+    public override int GetHashCode() => Name.GetHashCode();
 }
 
 internal class CompileContext

@@ -2,7 +2,7 @@
 
 namespace GoLangDotnet.Emitting;
 
-public class NewArrayEmitNode(Type type, int size) : IEmitNode
+internal class NewArrayEmitNode(Type type, int size) : IEmitNode
 {
     public Type ResultType { get; } = type.MakeArrayType();
 
@@ -12,7 +12,7 @@ public class NewArrayEmitNode(Type type, int size) : IEmitNode
         generator.Emit(OpCodes.Newarr, type);
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
     }
 }

@@ -3,7 +3,7 @@ using System.Reflection.Emit;
 
 namespace GoLangDotnet.Emitting;
 
-public class Constant(object? value) : IEmitNode
+internal class Constant(object? value) : IEmitNode
 {
     public Type ResultType => Value?.GetType() ?? typeof(void);
 
@@ -55,7 +55,7 @@ public class Constant(object? value) : IEmitNode
         }
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
         if (Value is string str)
         {

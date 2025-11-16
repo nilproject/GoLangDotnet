@@ -8,6 +8,12 @@ internal record StoreVariableEmitNode(Variable Variable) : IEmitNode
 
     public void Emit(ILGenerator generator)
     {
+        if (Variable.ClrParameterInfo is null or { IsRetval: true }
+            && Variable.ClrLocalVariableInfo is null)
+        {
+            Variable.ClrLocalVariableInfo = generator.DeclareLocal(Variable.Type);
+        }
+
         if (Variable.ClrLocalVariableInfo != null)
         {
             EmitHelpers.EmitStoreVar(generator, Variable.ClrLocalVariableInfo);
@@ -29,12 +35,7 @@ internal record StoreVariableEmitNode(Variable Variable) : IEmitNode
             throw new NotImplementedException();
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
-    {
-        if (Variable.ClrParameterInfo is null or { IsRetval: true }
-            && Variable.ClrLocalVariableInfo is null)
-        {
-            Variable.ClrLocalVariableInfo = generator.DeclareLocal(Variable.Type);
-        }
+    public void Prepare(ModuleBuilder module, Scope scope)
+    {        
     }
 }

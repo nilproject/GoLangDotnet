@@ -35,12 +35,12 @@ internal record LoadVariableEmitNode(Variable Variable, bool UseAddress = false)
             throw new NotImplementedException();
     }
 
-    public virtual void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public virtual void Prepare(ModuleBuilder module, Scope scope)
     {
-        if (Variable.ClrParameterInfo is null or { IsRetval: true }
-            && Variable.ClrLocalVariableInfo is null)
-        {
-            Variable.ClrLocalVariableInfo = generator.DeclareLocal(Variable.Type);
-        }
+        //if (Variable.ClrParameterInfo is null or { IsRetval: true }
+        //    && Variable.ClrLocalVariableInfo is null)
+        //{
+        //    Variable.ClrLocalVariableInfo = generator.DeclareLocal(Variable.Type);
+        //}
     }
 }

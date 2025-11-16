@@ -11,7 +11,7 @@ internal record StoreArrayValueEmitNode(Type ArrayItemType) : IEmitNode
         EmitHelpers.EmitStoreArrayElem(generator, ArrayItemType);
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
     }
 }

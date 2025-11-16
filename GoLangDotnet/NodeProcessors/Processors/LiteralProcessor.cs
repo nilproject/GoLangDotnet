@@ -6,12 +6,12 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class LiteralProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    {
-        return false;
-    }
+    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    return false;
+    //}
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
+    public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         switch (treeNode.Children[0].FragmentName)
         {

@@ -12,7 +12,7 @@ internal record EmitNodePatch(IEmitNode Original, IEmitNode Next) : IEmitNode
         Next.Emit(iLGenerator);
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
     }
 }

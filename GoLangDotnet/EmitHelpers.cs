@@ -2,6 +2,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.InteropServices;
+using GoLangDotnet.Emitting;
 
 namespace GoLangDotnet;
 
@@ -41,7 +42,7 @@ internal static class EmitHelpers
         throw new NotImplementedException();
     }
 
-    internal static Type EmitConvert(ILGenerator generator, Type source, Type dest, bool extensionOnly)
+    internal static Type EmitConvert(this ILGenerator generator, Type source, Type dest, bool extensionOnly)
     {
         if (IsCompatible(source, dest))
             return source;
@@ -190,7 +191,7 @@ internal static class EmitHelpers
         };
     }
 
-    internal static void EmitPushConstant_I4(ILGenerator generator, int value)
+    internal static void EmitPushConstant_I4(this ILGenerator generator, int value)
     {
         switch (value)
         {
@@ -208,7 +209,7 @@ internal static class EmitHelpers
         }
     }
 
-    internal static void EmitLoadVar(ILGenerator generator, LocalBuilder variable, bool address = false)
+    internal static void EmitLoadVar(this ILGenerator generator, LocalBuilder variable, bool address = false)
     {
         if (address)
         {
@@ -226,7 +227,7 @@ internal static class EmitHelpers
         }
     }
 
-    internal static void EmitLoadField(ILGenerator generator, FieldInfo field, bool address = false)
+    internal static void EmitLoadField(this ILGenerator generator, FieldInfo field, bool address = false)
     {
         if (address)
             generator.Emit(OpCodes.Ldflda, field);
@@ -234,7 +235,7 @@ internal static class EmitHelpers
             generator.Emit(OpCodes.Ldfld, field);
     }
 
-    internal static void EmitStoreVar(ILGenerator generator, LocalBuilder variable)
+    internal static void EmitStoreVar(this ILGenerator generator, LocalBuilder variable)
     {
         switch (variable.LocalIndex)
         {
@@ -246,7 +247,7 @@ internal static class EmitHelpers
         }
     }
 
-    internal static void EmitLoadPrm(ILGenerator generator, ParameterInfo parameter, bool address = false)
+    internal static void EmitLoadPrm(this ILGenerator generator, ParameterInfo parameter, bool address = false)
     {
         int position = parameter.Position - 1;
         if (address)
@@ -266,13 +267,13 @@ internal static class EmitHelpers
         }
     }
 
-    internal static void EmitStorePrm(ILGenerator generator, ParameterInfo parameter)
+    internal static void EmitStorePrm(this ILGenerator generator, ParameterInfo parameter)
     {
         int position = parameter.Position - 1;
         generator.Emit(position < 256 ? OpCodes.Starg_S : OpCodes.Starg, position);
     }
 
-    internal static void EmitStoreArrayElem(ILGenerator generator, Type targetItemType)
+    internal static void EmitStoreArrayElem(this ILGenerator generator, Type targetItemType)
     {
         if (!targetItemType.IsValueType && !targetItemType.IsPointer)
         {
@@ -296,7 +297,7 @@ internal static class EmitHelpers
         }
     }
 
-    internal static void EmitCall(ILGenerator generator, MethodBase method)
+    internal static void EmitCall(this ILGenerator generator, MethodBase method)
     {
         switch (method)
         {
@@ -334,4 +335,10 @@ internal static class EmitHelpers
 
         return null;
     }
+
+    internal static void MarkLabel(this ILGenerator generator, LabelEmitNode labelEmitNode)
+        => generator.MarkLabel(labelEmitNode.GetLabel(generator));
+
+    internal static void Emit(this ILGenerator generator, OpCode opCode, LabelEmitNode labelEmitNode)
+        => generator.Emit(opCode, labelEmitNode.GetLabel(generator));
 }

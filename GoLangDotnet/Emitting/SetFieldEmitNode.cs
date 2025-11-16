@@ -15,7 +15,7 @@ internal record SetFieldEmitNode(Field Field) : IEmitNode
             EmitHelpers.EmitCall(generator, Field.ClrPropertyInfo.SetMethod!);
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
     }
 }

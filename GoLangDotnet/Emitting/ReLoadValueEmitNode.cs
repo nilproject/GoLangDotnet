@@ -2,34 +2,24 @@
 
 namespace GoLangDotnet.Emitting;
 
-internal record ReLoadValueEmitNode(Type ValueType, bool loadAddr) : IEmitNode
+internal record ReLoadValueEmitNode(Type ValueType, bool UseAddress) : IEmitNode
 {
     public Type ResultType => ValueType;
-    public LocalBuilder? TempVariable { get; private set; }
+    public Variable? TempVariable { get; private set; }
 
     public void Emit(ILGenerator generator)
     {
-        EmitHelpers.EmitStoreVar(generator, TempVariable!);
-        EmitHelpers.EmitLoadVar(generator, TempVariable!, loadAddr);
+        EmitHelpers.EmitStoreVar(generator, TempVariable!.ClrLocalVariableInfo!);
+        EmitHelpers.EmitLoadVar(generator, TempVariable!.ClrLocalVariableInfo!, UseAddress);
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
         if (TempVariable != null)
             return;
 
-        for (int i = 0; i < methodBody.Count; i++)
-        {
-            if (ReferenceEquals(methodBody[i], this))
-                break;
-
-            if (methodBody[i] is UnpackTupleEmitNode unpackNode && unpackNode.ResultType == ValueType)
-            {
-                TempVariable = unpackNode.TempVariable;
-                return;
-            }
-        }
-
-        TempVariable = generator.DeclareLocal(ValueType);
+        var varName = "<temp>" + ValueType.Name;
+        if (!scope.Entities.TryGetValue(varName, out var tempVar))
+            TempVariable = scope.Entities[varName] = new(varName, ValueType, null!);
     }
 }

@@ -10,60 +10,60 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    {
-        switch (treeNode.Children[1].Name)
-        {
-            case "Block":
-            {
-                return processors.Prepare(treeNode.Children[1], scope);
-            }
+    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    switch (treeNode.Children[1].Name)
+    //    {
+    //        case "Block":
+    //        {
+    //            return processors.Prepare(treeNode.Children[1], scope);
+    //        }
 
-            case "ForClause":
-            {
-                var forClause = treeNode.Children[1];
+    //        case "ForClause":
+    //        {
+    //            var forClause = treeNode.Children[1];
 
-                var result = false;
+    //            var result = false;
 
-                var init = forClause["InitStmt"];
-                if (init is not null)
-                    result |= processors.Prepare(init, scope);
+    //            var init = forClause["InitStmt"];
+    //            if (init is not null)
+    //                result |= processors.Prepare(init, scope);
 
-                var condition = forClause["Condition"];
-                if (condition is not null)
-                    result |= processors.Prepare(condition, scope);
+    //            var condition = forClause["Condition"];
+    //            if (condition is not null)
+    //                result |= processors.Prepare(condition, scope);
 
-                result |= processors.Prepare(treeNode["Block"]!, scope);
+    //            result |= processors.Prepare(treeNode["Block"]!, scope);
 
-                var post = forClause["PostStmt"];
-                if (post is not null)
-                    result |= processors.Prepare(post, scope);
+    //            var post = forClause["PostStmt"];
+    //            if (post is not null)
+    //                result |= processors.Prepare(post, scope);
 
-                return result;
-            }
+    //            return result;
+    //        }
 
-            case "Condition":
-            {
-                return processors.Prepare(treeNode["Condition"]!, scope)
-                     | processors.Prepare(treeNode["Block"]!, scope);
-            }
+    //        case "Condition":
+    //        {
+    //            return processors.Prepare(treeNode["Condition"]!, scope)
+    //                 | processors.Prepare(treeNode["Block"]!, scope);
+    //        }
 
-            case "RangeClause":
-            {
-                var rangeClouse = treeNode.Children[1]!;
-                return processors.Prepare(rangeClouse["Expression"]!, scope)
-                     | processors.Prepare(treeNode["Block"]!, scope);
-            }
+    //        case "RangeClause":
+    //        {
+    //            var rangeClouse = treeNode.Children[1]!;
+    //            return processors.Prepare(rangeClouse["Expression"]!, scope)
+    //                 | processors.Prepare(treeNode["Block"]!, scope);
+    //        }
 
-            default: throw new NotImplementedException();
-        }
-    }
+    //        default: throw new NotImplementedException();
+    //    }
+    //}
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
+    public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         var emitNodes = new List<IEmitNode>();
 
-        scope = new Scope(scope);
+        scope = scope.GetChild(treeNode);
 
         using (LexicalScopeEmitNode.Scope(scope, emitNodes))
         {
@@ -75,7 +75,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProc
                 case "Block":
                 {
                     emitNodes.Add(repeatLabel);
-                    emitNodes.AddRange(processors.Build(treeNode.Children[1], scope));
+                    emitNodes.AddRange(processors.BuildEmitNodes(treeNode.Children[1], scope));
                     emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
                     break;
                 }
@@ -86,7 +86,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProc
 
                     var init = forClause["InitStmt"];
                     if (init is not null)
-                        emitNodes.AddRange(processors.Build(init, scope));
+                        emitNodes.AddRange(processors.BuildEmitNodes(init, scope));
 
                     emitNodes.Add(repeatLabel);
 
@@ -94,11 +94,11 @@ internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProc
                     if (condition is not null)
                         addCondition(scope, emitNodes, exitLabel, condition);
 
-                    emitNodes.AddRange(processors.Build(treeNode["Block"]!, scope));
+                    emitNodes.AddRange(processors.BuildEmitNodes(treeNode["Block"]!, scope));
 
                     var post = forClause["PostStmt"];
                     if (post is not null)
-                        emitNodes.AddRange(processors.Build(post, scope));
+                        emitNodes.AddRange(processors.BuildEmitNodes(post, scope));
 
                     emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
                     emitNodes.Add(exitLabel);
@@ -112,7 +112,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProc
 
                     addCondition(scope, emitNodes, exitLabel, treeNode["Condition"]!);
 
-                    emitNodes.AddRange(processors.Build(treeNode["Block"]!, scope));
+                    emitNodes.AddRange(processors.BuildEmitNodes(treeNode["Block"]!, scope));
 
                     emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
                     emitNodes.Add(exitLabel);
@@ -123,7 +123,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProc
                 case "RangeClause":
                 {
                     var rangeClouse = treeNode.Children[1]!;
-                    emitNodes.AddRange(processors.Build(rangeClouse["Expression"]!, scope));
+                    emitNodes.AddRange(processors.BuildEmitNodes(rangeClouse["Expression"]!, scope));
 
                     var assignmentToNewVars = rangeClouse[":="] is not null;
 
@@ -263,7 +263,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProc
                     else
                         throw new NotImplementedException();
 
-                    emitNodes.AddRange(processors.Build(treeNode["Block"]!, scope));
+                    emitNodes.AddRange(processors.BuildEmitNodes(treeNode["Block"]!, scope));
 
                     emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, repeatLabel));
 
@@ -307,7 +307,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProc
 
     private void addCondition(Scope scope, List<IEmitNode> result, LabelEmitNode exitLabel, Parser.TreeNode condition)
     {
-        result.AddRange(processors.Build(condition, scope));
+        result.AddRange(processors.BuildEmitNodes(condition, scope));
         if (result[^1] is SingleOpcodeEmitNode singleOpcode)
         {
             var alterOpcode = EmitHelpers.AlternateComapreOpcodeToBranchOpcode(singleOpcode.OpCode);

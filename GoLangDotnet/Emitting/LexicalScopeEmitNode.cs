@@ -23,111 +23,143 @@ internal class LexicalScopeEmitNode : IEmitNode
 
     Type IEmitNode.ResultType => typeof(void);
 
+    private readonly Scope _scope;
+    private int _statesCount;
     private TypeOfNode _type;
+    private StateLabelEmitNode? _resumeLabel;
+    private LexicalScopeEmitNode? _anotherNode;
+    private IEnumerable<IEmitNode> _innerEmitNodes;
 
-    private LexicalScopeEmitNode() { }
+    private LexicalScopeEmitNode(Scope scope)
+    {
+        var function = scope.Function!;
+        if (function.StateMachine is not null)
+            _statesCount = function.StateMachine.ResumeLabels.Count;
+
+        _scope = scope;
+    }
 
     void IEmitNode.Emit(ILGenerator generator)
     {
         switch (_type)
         {
-            case TypeOfNode.Begin: generator.BeginScope(); break;
-            case TypeOfNode.End: generator.EndScope(); break;
+            case TypeOfNode.Begin:
+            {
+                generator.BeginScope();
+
+                if (_scope.Function!.StateMachine is not null)
+                {
+                    if (_statesCount < _anotherNode!._statesCount && _scope.Entities!.Count > 0)
+                    {
+                        foreach (var ent in _scope.Entities!)
+                        {
+                            ent.Value.ClrFieldInfo = _scope.Function.ExternScope!.DefineField(
+                                "<var>" + ent.Key, 
+                                ent.Value.Type, 
+                                _stateMachineFieldAttributes);
+                        }
+
+                        var stepOverLabel = generator.DefineLabel();
+
+                        generator.Emit(OpCodes.Br, stepOverLabel);
+                        generator.MarkLabel(_resumeLabel!);
+
+                        foreach (var inner in _innerEmitNodes)
+                        {
+                            inner.Emit(generator);
+                        }
+
+                        generator.MarkLabel(stepOverLabel);
+                    }
+                }
+
+                break;
+            }
+
+            case TypeOfNode.End:
+            {
+                //var pathTroughtLabel = new LabelEmitNode();
+                //EmitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, pathTroughtLabel));
+
+                //EmitNodes.Add(Function.StateMachine.SuspendLabel);
+
+                //PrevSuspendLabel.Children ??= [];
+                //PrevSuspendLabel.Children.Add(Function.StateMachine.SuspendLabel);
+                //Function.StateMachine.SuspendLabel = PrevSuspendLabel;
+
+                ////EmitNodes.Add(new SaveVariablesEmitNode(Function.StateMachine, Scope));
+                //EmitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, Function.StateMachine.SuspendLabel));
+
+                //EmitNodes.Add(pathTroughtLabel);
+
+                generator.EndScope();
+                break;
+            }
+
             default: throw new InvalidOperationException();
         }
     }
-
-    void IEmitNode.Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
+        _statesCount = _scope.Function!.StateMachine?.ResumeLabels.Count ?? 0;
+
+        if (_type == TypeOfNode.End)
+        {
+            if (_statesCount > _anotherNode!._statesCount && _scope.Entities.Count > 0)
+            {
+                _resumeLabel = _anotherNode._resumeLabel = new StateLabelEmitNode()
+                {
+                    Children = _scope.Function.StateMachine!.ResumeLabels[_anotherNode!._statesCount..]
+                };
+
+                _scope.Function.StateMachine.ResumeLabels.RemoveRange(_anotherNode!._statesCount, _resumeLabel.Children.Count);
+                _scope.Function.StateMachine.ResumeLabels.Add(_resumeLabel);
+
+                _anotherNode._innerEmitNodes =
+                    _resumeLabel
+                    .Children!
+                    .SelectMany(label =>
+                    {
+                        if (label.Children is null)
+                        {
+                            return new IEmitNode[]
+                            {
+                                new LoadVariableEmitNode(_scope.Function.ExternScopeVariable!),
+                                new GetFieldEmitNode(_scope.Function.StateMachine.StateIndex),
+                                new SingleOpcodeEmitNode(OpCodes.Ldc_I4, label.Id!.Value),
+                                new SingleOpcodeEmitNode(OpCodes.Ceq),
+                                new SingleOpcodeEmitNode(OpCodes.Brtrue, label)
+                            };
+                        }
+                        else
+                        {
+                            return
+                            [
+                                new LoadVariableEmitNode(_scope.Function.ExternScopeVariable!),
+                                new GetFieldEmitNode(_scope.Function.StateMachine.StateIndex),
+                                new SingleOpcodeEmitNode(OpCodes.Ldc_I4, label.ChildrenIdRangeEnd!.Value),
+                                new SingleOpcodeEmitNode(OpCodes.Clt),
+                                new SingleOpcodeEmitNode(OpCodes.Brtrue, label)
+                            ];
+                        }
+                    });
+            }
+        }
     }
 
-    public record ScopeController(Scope Scope, FunctionContext Function, List<IEmitNode> EmitNodes, int StatesCount, StateLabelEmitNode PrevSuspendLabel) : IDisposable
+    public record ScopeController(Scope Scope, List<IEmitNode> EmitNodes, LexicalScopeEmitNode BeginNode) : IDisposable
     {
         public void Dispose()
         {
-            if (Function.StateMachine is not null)
-            {
-                if (StatesCount < Function.StateMachine.ResumeLabels.Count && Scope.Entities.Count > 0)
-                {
-                    foreach (var ent in Scope.Entities)
-                    {
-                        ent.Value.ClrFieldInfo = Function.ExternScope!.DefineField("<var>" + ent.Key, ent.Value.Type, _stateMachineFieldAttributes);
-                    }
-
-                    var newResumeLabel = new StateLabelEmitNode() { Children = Function.StateMachine.ResumeLabels[StatesCount..] };
-
-                    Function.StateMachine.ResumeLabels.RemoveRange(StatesCount, newResumeLabel.Children.Count);
-                    Function.StateMachine.ResumeLabels.Add(newResumeLabel);
-
-                    var stepOverLabel = new LabelEmitNode();
-
-                    EmitNodes.InsertRange(1, [ // after begin
-                        new SingleOpcodeEmitNode(OpCodes.Br, stepOverLabel),
-                        newResumeLabel,
-                        //new RestoreVariablesEmitNode(Function.StateMachine, Scope),
-                        ..newResumeLabel.Children.SelectMany(label => {
-                            if (label.Children is null)
-                            {
-                                return new IEmitNode[]
-                                {
-                                    //new SingleOpcodeEmitNode(OpCodes.Dup),
-                                    new LoadVariableEmitNode(Function.ExternScopeVariable!),
-                                    new GetFieldEmitNode(Function.StateMachine.StateIndex),
-                                    new SingleOpcodeEmitNode(OpCodes.Ldc_I4, new Lazy<int>(() => label.Id!.Value)),
-                                    new SingleOpcodeEmitNode(OpCodes.Ceq),
-                                    new SingleOpcodeEmitNode(OpCodes.Brtrue, label)
-                                };
-                            }
-                            else
-                            {
-                                return
-                                [
-                                    //new SingleOpcodeEmitNode(OpCodes.Dup),
-                                    new LoadVariableEmitNode(Function.ExternScopeVariable!),
-                                    new GetFieldEmitNode(Function.StateMachine.StateIndex),
-                                    new SingleOpcodeEmitNode(OpCodes.Ldc_I4, new Lazy<int>(() => label.ChildrenIdRangeEnd!.Value)),
-                                    new SingleOpcodeEmitNode(OpCodes.Clt),
-                                    new SingleOpcodeEmitNode(OpCodes.Brtrue, label)
-                                ];
-                            }
-                        }),
-                        stepOverLabel
-                    ]);
-
-                    var pathTroughtLabel = new LabelEmitNode();
-                    EmitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, pathTroughtLabel));
-
-                    EmitNodes.Add(Function.StateMachine.SuspendLabel);
-
-                    PrevSuspendLabel.Children ??= [];
-                    PrevSuspendLabel.Children.Add(Function.StateMachine.SuspendLabel);
-                    Function.StateMachine.SuspendLabel = PrevSuspendLabel;
-
-                    //EmitNodes.Add(new SaveVariablesEmitNode(Function.StateMachine, Scope));
-                    EmitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, Function.StateMachine.SuspendLabel));
-
-                    EmitNodes.Add(pathTroughtLabel);
-                }
-            }
-
-            EmitNodes?.Add(new LexicalScopeEmitNode { _type = TypeOfNode.End });
+            EmitNodes?.Add(BeginNode._anotherNode = new LexicalScopeEmitNode(Scope) { _type = TypeOfNode.End, _anotherNode = BeginNode });
         }
     }
 
     public static ScopeController Scope(Scope scope, List<IEmitNode> emitNodes)
     {
-        emitNodes.Add(new LexicalScopeEmitNode { _type = TypeOfNode.Begin });
-
-        var function = scope.Function!;
-        var statesCount = 0;
-        var prevSuspendLabel = function.StateMachine?.SuspendLabel ?? new();
-        if (function.StateMachine is not null)
-        {
-            function.StateMachine.SuspendLabel = new StateLabelEmitNode();
-            statesCount = function.StateMachine.ResumeLabels.Count;
-        }
-
-        return new ScopeController(scope, function, emitNodes, statesCount, prevSuspendLabel);
+        var beginNode = new LexicalScopeEmitNode(scope) { _type = TypeOfNode.Begin };
+        emitNodes.Add(beginNode);
+        return new ScopeController(scope, emitNodes, beginNode);
     }
 
     public override string ToString() => _type.ToString();

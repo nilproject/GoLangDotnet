@@ -1,7 +1,7 @@
 ﻿package main
 
 import "fmt"
-import "time"
+//import "time"
 
 /*func hello() string {
 	c := make(chan int);
@@ -26,8 +26,13 @@ func async(c <-chan int) {
 
 /*func foo() func() string {
 	return func() string { return "hello" }
-}
-
-func main() {
-	fmt.Print(foo()(), "\n")
 }*/
+
+//func hello() (s string) {
+//	s = "hello"
+//	return s
+//}
+//
+//func main() {
+//	fmt.Print(hello(), "\n")
+//}

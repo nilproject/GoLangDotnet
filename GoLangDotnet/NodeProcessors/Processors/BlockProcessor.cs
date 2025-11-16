@@ -6,26 +6,26 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class BlockProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    {
-        var result = false;
-        scope = new Scope(scope);
+    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    var result = false;
+    //    scope = scope.GetChild(treeNode);
 
-        for (int i = 1; i < treeNode.Children.Length - 1; i++)
-        {
-            var statement = treeNode.Children[i];
-            var lastEmitNode = null as IEmitNode;
-            result |= processors.Prepare(statement.Children[0], scope);
-        }
+    //    for (int i = 1; i < treeNode.Children.Length - 1; i++)
+    //    {
+    //        var statement = treeNode.Children[i];
+    //        var lastEmitNode = null as IEmitNode;
+    //        result |= processors.Prepare(statement.Children[0], scope);
+    //    }
 
-        return result;
-    }
+    //    return result;
+    //}
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
+    public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         var result = new List<IEmitNode>();
 
-        scope = new Scope(scope);
+        scope = scope.GetChild(treeNode);
 
         using (LexicalScopeEmitNode.Scope(scope, result))
         {
@@ -33,7 +33,7 @@ internal class BlockProcessor(ProcessorsRepository processors) : StatementProces
             {
                 var statement = treeNode.Children[i];
                 var lastEmitNode = null as IEmitNode;
-                foreach (var node in processors.Build(statement.Children[0], scope))
+                foreach (var node in processors.BuildEmitNodes(statement.Children[0], scope))
                     result.Add(lastEmitNode = node);
 
                 if (lastEmitNode is not null && lastEmitNode?.ResultType != typeof(void))

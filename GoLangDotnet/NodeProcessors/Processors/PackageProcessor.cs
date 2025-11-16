@@ -6,13 +6,25 @@ internal class PackageProcessor()
 {
     private readonly FunctionProcessor _functionProcessor = new(new());
 
-    public void Build(PackageContext package, Scope scope)
+    public void BuildEmitNodes(PackageContext package, Scope scope)
     {
         foreach (var method in package.Functions)
         {
             if (method.Value.Ast != null)
             {
-                var fileScope = new Scope(method.Value.File!, scope);
+                var fileScope = scope.GetChild(method.Value.File!);
+                _functionProcessor.BuildEmitNodes(method.Value, fileScope);
+            }
+        }
+    }
+
+    public void Emit(PackageContext package, Scope scope)
+    {
+        foreach (var method in package.Functions)
+        {
+            if (method.Value.Ast != null)
+            {
+                var fileScope = scope.GetChild(method.Value.File!);
                 _functionProcessor.DefineClrFunction(method.Value, fileScope);
             }
         }
@@ -21,8 +33,8 @@ internal class PackageProcessor()
         {
             if (method.Value.Ast != null)
             {
-                var fileScope = new Scope(method.Value.File!, scope);
-                _functionProcessor.Build(method.Value, fileScope);
+                var fileScope = scope.GetChild(method.Value.File!);
+                _functionProcessor.Emit(method.Value, fileScope);
             }
         }
 
@@ -33,42 +45,41 @@ internal class PackageProcessor()
     {
         foreach (var file in package.Files)
         {
-            var fileScope = new Scope(file, scope);
-            foreach (var function in file.Ast!.Enumerate("[TopLevelDecl]/[FunctionDecl]"))
+            var fileScope = scope.GetChild(file);
+            foreach (var functionAst in file.Ast!.Enumerate("[TopLevelDecl]/[FunctionDecl]"))
             {
-                _functionProcessor.InitFunctionContext(function, fileScope);
+                var function = _functionProcessor.InitFunctionContext(functionAst, fileScope);
+                package.Functions.Add(function.Name, function);
             }
         }
     }
 
-    internal bool PreparePackage(PackageContext package, Scope scope)
-    {
-        var result = false;
-        while (true)
-        {
-            var repeat = false;
-            foreach (var file in package.Files)
-            {
-                var fileScope = new Scope(file, scope);
-                foreach (var function in package.Functions)
-                {
-                    if (function.Value.File == file)
-                    {
-                        repeat |= _functionProcessor.Prepare(function.Value, fileScope);
-                    }
-                }
-            }
+    //internal bool PreparePackage(PackageContext package, Scope scope)
+    //{
+    //    var result = false;
+    //    while (true)
+    //    {
+    //        var repeat = false;
+    //        foreach (var file in package.Files)
+    //        {
+    //            var fileScope = scope.GetChild(file);
+    //            foreach (var function in package.Functions)
+    //            {
+    //                if (function.Value.File == file)
+    //                {
+    //                    repeat |= _functionProcessor.Prepare(function.Value, fileScope);
+    //                }
+    //            }
+    //        }
 
-            if (!repeat)
-                break;
+    //        if (!repeat)
+    //            break;
 
-            result = true;
-        }
+    //        result = true;
+    //    }
 
-        return result;
-
-
-    }
+    //    return result;
+    //}
 
     internal void DefinePackage(PackageContext package, ModuleBuilder moduleBuilder)
     {

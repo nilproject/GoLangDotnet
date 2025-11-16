@@ -3,69 +3,70 @@ using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using GoLangDotnet.Emitting;
 using NiL.PG;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class PrimaryExprProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    {
-        if (treeNode.Children[0].FragmentName == "Operand")
-        {
-            switch (treeNode.Children[^1].Children[0].FragmentName)
-            {
-                case "Arguments":
-                {
-                    var entity = scope.ResolveEntity(treeNode.Children[0]);
-                    var result = false;
-                    switch (entity)
-                    {
-                        case FunctionContext function:
-                        {
-                            if (function.ReturnType.IsConstructedGenericType
-                                && function.ReturnType.GetGenericTypeDefinition() == typeof(ValueTask<>))
-                            {
-                                if (scope.Function!.StateMachine is null)
-                                {
-                                    scope.Function.ReturnType = typeof(ValueTask<>).MakeGenericType(scope.Function.ReturnType);
-                                    scope.Function.StateMachine ??= new();
-                                    result = true;
-                                }
-                            }
+    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    if (treeNode.Children[0].FragmentName == "Operand")
+    //    {
+    //        switch (treeNode.Children[^1].Children[0].FragmentName)
+    //        {
+    //            case "Arguments":
+    //            {
+    //                var entity = scope.ResolveEntity(treeNode.Children[0]);
+    //                var result = false;
+    //                switch (entity)
+    //                {
+    //                    case FunctionContext function:
+    //                    {
+    //                        if (function.ReturnType.IsConstructedGenericType
+    //                            && function.ReturnType.GetGenericTypeDefinition() == typeof(ValueTask<>))
+    //                        {
+    //                            if (scope.Function!.StateMachine is null)
+    //                            {
+    //                                scope.Function.ReturnType = typeof(ValueTask<>).MakeGenericType(scope.Function.ReturnType);
+    //                                scope.Function.StateMachine ??= new();
+    //                                result = true;
+    //                            }
+    //                        }
 
-                            break;
-                        }
+    //                        break;
+    //                    }
 
-                        default: throw new InvalidOperationException("Non-callable entity");
-                    }
+    //                    default: throw new InvalidOperationException("Non-callable entity");
+    //                }
 
-                    result |= Utils
-                        .EnumerateExpressionList(treeNode.Children[1].Children[0].Children[1])
-                        .Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
+    //                result |= Utils
+    //                    .EnumerateExpressionList(treeNode.Children[1].Children[0].Children[1])
+    //                    .Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
 
-                    return result;
-                }
+    //                return result;
+    //            }
 
-                case "Literal": return processors.LiteralProcessor.Prepare(treeNode.Children[^1].Children[0], scope);
+    //            case "Literal": return processors.LiteralProcessor.Prepare(treeNode.Children[^1].Children[0], scope);
 
-                case "identifier":
-                {
-                    return false;
-                }
+    //            case "identifier":
+    //            {
+    //                return false;
+    //            }
 
-                case "Index":
-                {
-                    return processors.Prepare(treeNode.Children[1].Children[0].Children[1], scope);
-                }
+    //            case "Index":
+    //            {
+    //                return processors.Prepare(treeNode.Children[1].Children[0].Children[1], scope);
+    //            }
 
-                default: throw new NotImplementedException();
-            }
-        }
-        else
-            throw new NotImplementedException();
-    }
+    //            default: throw new NotImplementedException();
+    //        }
+    //    }
+    //    else
+    //        throw new NotImplementedException();
+    //}
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
+    public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode.Children[0].FragmentName == "Operand")
         {
@@ -83,27 +84,24 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors) : Statement
 
                     var entity = scope.ResolveEntity(treeNode.Children[0]);
 
+
                     switch (entity)
                     {
                         case FunctionContext function:
                         {
                             Utils.AddArguments(processors, function, result, prms, scope);
-                            result.Add(new CallEmitNode(function.ClrMethodInfo!));
-
-                            if (function.ReturnType.IsConstructedGenericType
-                                && function.ReturnType.GetGenericTypeDefinition() == typeof(ValueTask<>))
-                            {
-                                throw new NotImplementedException();
-                            }
-
-                            return result;
+                            result.Add(new CallEmitNode(function));
+                            break;
                         }
 
                         default: throw new InvalidOperationException("Non-callable entity");
                     }
+
+                    result.Add(new SuspendPointEmitNode(result[^1], scope));
+                    return result;
                 }
 
-                case "Literal": return processors.LiteralProcessor.Build(treeNode.Children[^1].Children[0], scope);
+                case "Literal": return processors.LiteralProcessor.BuildEmitNodes(treeNode.Children[^1].Children[0], scope);
 
                 case "identifier":
                 {
@@ -141,7 +139,7 @@ internal class PrimaryExprProcessor(ProcessorsRepository processors) : Statement
                         default: throw new NotImplementedException();
                     }
 
-                    result.AddRange(processors.Build(treeNode.Children[1].Children[0].Children[1], scope));
+                    result.AddRange(processors.BuildEmitNodes(treeNode.Children[1].Children[0].Children[1], scope));
 
                     result.Add(new GetPropertyEmitNode(indexProperty!));
 

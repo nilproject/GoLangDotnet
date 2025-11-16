@@ -2,7 +2,7 @@
 
 namespace GoLangDotnet.Emitting;
 
-public record ConvertEmitNode(Type SourceType, Type DestType) : IEmitNode
+internal record ConvertEmitNode(Type SourceType, Type DestType) : IEmitNode
 {
     public Type ResultType => DestType;
 
@@ -11,7 +11,7 @@ public record ConvertEmitNode(Type SourceType, Type DestType) : IEmitNode
         EmitHelpers.EmitConvert(generator, SourceType, DestType, false);
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
     }
 }

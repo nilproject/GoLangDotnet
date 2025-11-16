@@ -6,18 +6,18 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    {
-        return Utils
-            .EnumerateExpressionList(treeNode.Children[1])
-            .Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
-    }
+    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    return Utils
+    //        .EnumerateExpressionList(treeNode.Children[1])
+    //        .Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
+    //}
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
+    public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
-        var returnParametersInfo = scope.Function.Ast!["Signature\\Result\\Parameters"] is { } prmsAst
+        var returnParametersInfo = scope.Function!.Ast!["Signature\\Result\\Parameters"] is { } prmsAst
             ? Utils.EnumerateParametersList(prmsAst, scope).ToArray()
-            : [new ParameterListItem("", scope.Function.ClrMethodInfo!.ReturnType, false)];
+            : [new ParameterItem("", scope.Function.ClrMethodInfo!.ReturnType, false)];
 
         if (treeNode.Children[1].FragmentName == "ExpressionList")
         {
@@ -28,7 +28,7 @@ internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementP
 
             foreach (var expression in list)
             {
-                foreach (var node in processors.Build(expression, scope))
+                foreach (var node in processors.BuildEmitNodes(expression, scope))
                     yield return node;
             }
 
@@ -37,9 +37,8 @@ internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementP
                 var tupleConstructor = scope.Function.ClrMethodInfo!.ReturnType.GetConstructors()[0];
                 yield return new CallEmitNode(tupleConstructor);
 
-                var returnVar = (Variable?)scope.ResolveEntity("<temp_ret>");
-                yield return new StoreVariableEmitNode(returnVar ?? throw new InvalidOperationException("<temp_ret> is not defined"));
-                yield return new LoadVariableEmitNode(returnVar);
+                if (scope.Function.ClrMethodInfo!.ReturnType.IsValueType)
+                    yield return new ReLoadValueEmitNode(scope.Function.ClrMethodInfo!.ReturnType, false);
             }
         }
         else

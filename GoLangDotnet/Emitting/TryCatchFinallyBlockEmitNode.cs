@@ -32,7 +32,7 @@ internal class TryCatchFinallyBlockEmitNode : IEmitNode
         }
     }
 
-    void IEmitNode.Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    void IEmitNode.Prepare(ModuleBuilder module, Scope scope)
     {
     }
 

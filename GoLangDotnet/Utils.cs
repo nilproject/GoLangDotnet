@@ -23,16 +23,20 @@ internal static class Utils
         }
     }
 
-    public static IEnumerable<ParameterListItem> EnumerateParametersList(Parser.TreeNode treeNode, Scope scope)
+    public static IEnumerable<ParameterItem> EnumerateParametersList(Parser.TreeNode treeNode, Scope scope)
     {
         return treeNode
                 .Enumerate("[ParameterList]\\[ParameterDecl]")
                 .SelectMany(x =>
                 {
-                    var type = scope.ResolveEntity(x["Type"]!)!;
+                    var isRest = x.Children[1].Value == "...";
+
+                    var type = (Type)scope.ResolveEntity(x["Type"]!)!;
+                    if (isRest)
+                        type = type.MakeArrayType();
 
                     var prms = EnumerateIdentifiers(x["[IdentifierList]"]!)
-                        .Select(identifier => new ParameterListItem(identifier.Value, (TypeInfo)type, x.Children[1].Value == "..."));
+                        .Select(identifier => new ParameterItem(identifier.Value, type, isRest));
 
                     return prms;
                 });
@@ -43,7 +47,7 @@ internal static class Utils
         return astNode.Enumerate("[identifier]", "[NextIdentifier]\\[identifier]");
     }
 
-    public static Type MakeTupleType(ParameterListItem[] prms)
+    public static Type MakeTupleType(ParameterItem[] prms)
     {
         switch (prms.Length)
         {
@@ -82,22 +86,21 @@ internal static class Utils
         Parser.TreeNode[] arguments,
         Scope scope)
     {
-        var parameters = callingFunction.ClrMethodInfo!.GetParameters();
+        var parameters = callingFunction.Parameters;
 
         var types = new List<Type>();
 
         if (parameters.Length > 0)
         {
-            if (parameters[^1].ParameterType.HasElementType
-                && (parameters[^1].Member is not null && parameters[^1].GetCustomAttribute<ParamArrayAttribute>() != null
-                    || callingFunction.ContainsRestParamter))
+            if (parameters[^1].Type.HasElementType
+                && (parameters[^1].IsRestParamter || callingFunction.ContainsRestParamter))
             {
-                var restParamElementType = parameters[^1].ParameterType.GetElementType()!;
+                var restParamElementType = parameters[^1].Type.GetElementType()!;
                 for (var i = 0; i < arguments.Length; i++)
                 {
                     if (i < parameters.Length - 1)
                     {
-                        result.AddRange(processors.Build(arguments[i], scope));
+                        result.AddRange(processors.BuildEmitNodes(arguments[i], scope));
                         if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
                         {
                             if (arguments.Length != 1)
@@ -118,7 +121,7 @@ internal static class Utils
 
                         result.Add(new SingleOpcodeEmitNode(OpCodes.Dup));
                         result.Add(new Constant(i - (parameters.Length - 1)));
-                        result.AddRange(processors.Build(arguments[i], scope));
+                        result.AddRange(processors.BuildEmitNodes(arguments[i], scope));
 
                         if (restParamElementType != result[^1].ResultType)
                             result.AddRange(new ConvertEmitNode(result[^1].ResultType, restParamElementType));
@@ -136,7 +139,7 @@ internal static class Utils
             {
                 for (var i = 0; i < arguments.Length; i++)
                 {
-                    result.AddRange(processors.Build(arguments[i], scope));
+                    result.AddRange(processors.BuildEmitNodes(arguments[i], scope));
                     if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
                     {
                         if (arguments.Length != 1)
@@ -148,7 +151,7 @@ internal static class Utils
                             if (fields.Length != parameters.Length)
                                 throw new InvalidOperationException("Mismatch numbers of values");
 
-                            result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.ParameterType)]));
+                            result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.Type)]));
                         }
                         else
                         {
@@ -156,7 +159,7 @@ internal static class Utils
                             if (props.Length != parameters.Length)
                                 throw new InvalidOperationException("Mismatch numbers of values");
 
-                            result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.ParameterType)]));
+                            result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.Type)]));
                         }
                     }
                 }

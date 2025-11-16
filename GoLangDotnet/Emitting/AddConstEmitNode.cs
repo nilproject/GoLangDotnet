@@ -2,7 +2,7 @@
 
 namespace GoLangDotnet.Emitting;
 
-public record AddConstEmitNode(object Constant) : IEmitNode
+internal record AddConstEmitNode(object Constant) : IEmitNode
 {
     public Type ResultType => Constant.GetType();
 
@@ -11,7 +11,7 @@ public record AddConstEmitNode(object Constant) : IEmitNode
         throw new NotImplementedException();
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
     }
 }

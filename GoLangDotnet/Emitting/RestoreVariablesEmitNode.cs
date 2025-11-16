@@ -41,7 +41,7 @@ internal record RestoreVariablesEmitNode(FunctionContext FunctionContext, Scope 
         }
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
         if (FunctionContext.ExternScope == null)
             throw new InvalidOperationException();

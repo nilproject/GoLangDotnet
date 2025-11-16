@@ -12,30 +12,30 @@ internal class DeclarationProcessor(ProcessorsRepository processors) : Statement
         Type,
     }
 
-    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    {
-        IEnumerable<Parser.TreeNode> declarations;
-        if (treeNode.FragmentName is "Declaration")
-        {
-            treeNode = treeNode.Children[0];
-            declarations = treeNode.Children.Skip(1);
-        }
-        else
-        {
-            declarations = [treeNode];
-        }
+    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    IEnumerable<Parser.TreeNode> declarations;
+    //    if (treeNode.FragmentName is "Declaration")
+    //    {
+    //        treeNode = treeNode.Children[0];
+    //        declarations = treeNode.Children.Skip(1);
+    //    }
+    //    else
+    //    {
+    //        declarations = [treeNode];
+    //    }
 
-        var result = false;
+    //    var result = false;
 
-        foreach (var decl in declarations)
-        {
-            result |= Utils.EnumerateExpressionList(decl.Children[2]).Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
-        }
+    //    foreach (var decl in declarations)
+    //    {
+    //        result |= Utils.EnumerateExpressionList(decl.Children[2]).Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
+    //    }
 
-        return result;
-    }
+    //    return result;
+    //}
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
+    public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         var declType = DeclType.Variable;
         IEnumerable<Parser.TreeNode> declarations;
@@ -86,7 +86,7 @@ internal class DeclarationProcessor(ProcessorsRepository processors) : Statement
                     var ident = identifiers[i];
                     var expr = expressions[i];
 
-                    result.AddRange(processors.Build(expr, scope));
+                    result.AddRange(processors.BuildEmitNodes(expr, scope));
 
                     var variable = new Variable(ident.Value, result[^1].ResultType, scope);
                     variables[i] = variable;

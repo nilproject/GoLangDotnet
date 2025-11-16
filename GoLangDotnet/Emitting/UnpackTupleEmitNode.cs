@@ -6,12 +6,12 @@ internal class UnpackTupleEmitNode(Type tupleType, Type[] targetTypes) : IEmitNo
 {
     public Type ResultType => tupleType;
 
-    public LocalBuilder? TempVariable { get; private set; }
+    public Variable? TempVariable { get; private set; }
 
     public void Emit(ILGenerator generator)
     {
         generator.Emit(OpCodes.Dup);
-        EmitHelpers.EmitStoreVar(generator, TempVariable!);
+        EmitHelpers.EmitStoreVar(generator, TempVariable!.ClrLocalVariableInfo!);
 
         if (tupleType.IsValueType)
         {
@@ -19,7 +19,7 @@ internal class UnpackTupleEmitNode(Type tupleType, Type[] targetTypes) : IEmitNo
             for (var i = 0; i < fields.Length; i++)
             {
                 if (i > 0)
-                    EmitHelpers.EmitLoadVar(generator, TempVariable!);
+                    EmitHelpers.EmitLoadVar(generator, TempVariable!.ClrLocalVariableInfo!);
 
                 generator.Emit(OpCodes.Ldfld, fields[i]);
 
@@ -33,7 +33,7 @@ internal class UnpackTupleEmitNode(Type tupleType, Type[] targetTypes) : IEmitNo
             for (var i = 0; i < props.Length; i++)
             {
                 if (i > 0)
-                    EmitHelpers.EmitLoadVar(generator, TempVariable!);
+                    EmitHelpers.EmitLoadVar(generator, TempVariable!.ClrLocalVariableInfo!);
 
                 EmitHelpers.EmitCall(generator, props[i].GetMethod ?? throw new InvalidOperationException("Something gone wrong"));
 
@@ -43,23 +43,13 @@ internal class UnpackTupleEmitNode(Type tupleType, Type[] targetTypes) : IEmitNo
         }
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
         if (TempVariable != null)
             return;
 
-        for (int i = 0; i < methodBody.Count; i++)
-        {
-            if (methodBody[i] == this)
-                break;
-
-            if (methodBody[i] is UnpackTupleEmitNode unpackNode && unpackNode.ResultType == tupleType)
-            {
-                TempVariable = unpackNode.TempVariable;
-                return;
-            }
-        }
-
-        TempVariable = generator.DeclareLocal(tupleType);
+        var varName = "<temp>" + tupleType.Name;
+        if (!scope.Entities.TryGetValue(varName, out var tempVar))
+            TempVariable = scope.Entities[varName] = new(varName, tupleType, null!);
     }
 }

@@ -2,9 +2,9 @@
 
 namespace GoLangDotnet.Emitting;
 
-public interface IEmitNode
+internal interface IEmitNode
 {
-    void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator);
+    void Prepare(ModuleBuilder module, Scope functionScope);
 
     void Emit(ILGenerator generator);
 

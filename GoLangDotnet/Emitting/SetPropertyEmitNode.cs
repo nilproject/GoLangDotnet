@@ -3,7 +3,7 @@ using System.Reflection.Emit;
 
 namespace GoLangDotnet.Emitting;
 
-public record SetPropertyEmitNode(PropertyInfo PropertyInfo) : IEmitNode
+internal record SetPropertyEmitNode(PropertyInfo PropertyInfo) : IEmitNode
 {
     public Type ResultType => PropertyInfo.PropertyType;
 
@@ -12,7 +12,7 @@ public record SetPropertyEmitNode(PropertyInfo PropertyInfo) : IEmitNode
         EmitHelpers.EmitCall(generator, PropertyInfo.SetMethod!);
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
     }
 }

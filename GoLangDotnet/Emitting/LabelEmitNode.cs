@@ -6,16 +6,21 @@ internal record LabelEmitNode : IEmitNode
 {
     public Type ResultType => typeof(void);
 
-    public Label? Label { get; private set; }
+    private Label? _label;
 
-    public virtual void Emit(ILGenerator generator) => generator.MarkLabel(Label!.Value);
-
-    public virtual void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public virtual void Emit(ILGenerator generator)
     {
-        if (Label.HasValue)
-            throw new InvalidOperationException("Label redefinition");
+        generator.MarkLabel(GetLabel(generator));
+    }
 
-        Label = generator.DefineLabel();
+    public Label GetLabel(ILGenerator generator) => _label ??= generator.DefineLabel();
+
+    public virtual void Prepare(ModuleBuilder? module, Scope scope)
+    {
+        //if (Label.HasValue)
+        //    throw new InvalidOperationException("Label redefinition");
+
+        //Label = generator.DefineLabel();
     }
 }
 
@@ -31,9 +36,9 @@ internal record StateLabelEmitNode() : LabelEmitNode
     public int? Id;
     public int? ChildrenIdRangeEnd;
 
-    public override void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public override void Prepare(ModuleBuilder? module, Scope scope)
     {
-        base.Prepare(module, methodBody, generator);
+        base.Prepare(module, scope);
 
         //if (Children is not null)
         //    foreach (var child in Children)

@@ -8,12 +8,12 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class GoStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    {
-        return Utils.EnumerateExpressionList(treeNode["Arguments"]!.Children[1]).Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
-    }
+    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    return Utils.EnumerateExpressionList(treeNode["Arguments"]!.Children[1]).Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
+    //}
 
-    public override IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
+    public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         var functionIdentifier = treeNode.Children[1];
 

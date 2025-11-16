@@ -29,23 +29,23 @@ internal sealed class ProcessorsRepository
             field.SetValue(this, Activator.CreateInstance(field.FieldType, prms));
     }
 
-    public IEnumerable<IEmitNode> Build(Parser.TreeNode treeNode, Scope scope)
+    public IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         return treeNode.FragmentName switch
         {
-            "GoStmt" => GoStmtProcessor.Build(treeNode, scope),
-            "Literal" => LiteralProcessor.Build(treeNode, scope),
-            "UnaryExpr" => UnaryExprProcessor.Build(treeNode, scope),
-            "PrimaryExpr" => PrimaryExprProcessor.Build(treeNode, scope),
-            "Expression" => ExpressionProcessor.Build(treeNode, scope),
-            "SimpleStmt" => SimpleStmtProcessor.Build(treeNode, scope),
-            "Block" => BlockProcessor.Build(treeNode, scope),
-            "ReturnStmt" => ReturnStmtProcessor.Build(treeNode, scope),
-            "IfStmt" => IfStmtProcessor.Build(treeNode, scope),
-            "Assignment" => AssignmentProcessor.Build(treeNode, scope),
-            "ForStmt" => ForStmtProcessor.Build(treeNode, scope),
-            "Declaration" or "ShortVarDecl" => ShortVarDeclProcessor.Build(treeNode, scope),
-            "IncDecStmt" => IncDecStmtProcessor.Build(treeNode, scope),
+            "GoStmt" => GoStmtProcessor.BuildEmitNodes(treeNode, scope),
+            "Literal" => LiteralProcessor.BuildEmitNodes(treeNode, scope),
+            "UnaryExpr" => UnaryExprProcessor.BuildEmitNodes(treeNode, scope),
+            "PrimaryExpr" => PrimaryExprProcessor.BuildEmitNodes(treeNode, scope),
+            "Expression" => ExpressionProcessor.BuildEmitNodes(treeNode, scope),
+            "SimpleStmt" => SimpleStmtProcessor.BuildEmitNodes(treeNode, scope),
+            "Block" => BlockProcessor.BuildEmitNodes(treeNode, scope),
+            "ReturnStmt" => ReturnStmtProcessor.BuildEmitNodes(treeNode, scope),
+            "IfStmt" => IfStmtProcessor.BuildEmitNodes(treeNode, scope),
+            "Assignment" => AssignmentProcessor.BuildEmitNodes(treeNode, scope),
+            "ForStmt" => ForStmtProcessor.BuildEmitNodes(treeNode, scope),
+            "Declaration" or "ShortVarDecl" => ShortVarDeclProcessor.BuildEmitNodes(treeNode, scope),
+            "IncDecStmt" => IncDecStmtProcessor.BuildEmitNodes(treeNode, scope),
             "StrictEqual" => [],
             _ => throw new NotImplementedException(),
         };
@@ -69,25 +69,25 @@ internal sealed class ProcessorsRepository
         };
     }
 
-    public bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    {
-        return treeNode.FragmentName switch
-        {
-            "GoStmt" => GoStmtProcessor.Prepare(treeNode, scope),
-            "Literal" => LiteralProcessor.Prepare(treeNode, scope),
-            "UnaryExpr" => UnaryExprProcessor.Prepare(treeNode, scope),
-            "PrimaryExpr" => PrimaryExprProcessor.Prepare(treeNode, scope),
-            "Expression" => ExpressionProcessor.Prepare(treeNode, scope),
-            "SimpleStmt" => SimpleStmtProcessor.Prepare(treeNode, scope),
-            "Block" => BlockProcessor.Prepare(treeNode, scope),
-            "ReturnStmt" => ReturnStmtProcessor.Prepare(treeNode, scope),
-            "IfStmt" => IfStmtProcessor.Prepare(treeNode, scope),
-            "Assignment" => AssignmentProcessor.Prepare(treeNode, scope),
-            "ForStmt" => ForStmtProcessor.Prepare(treeNode, scope),
-            "Declaration" or "ShortVarDecl" => ShortVarDeclProcessor.Prepare(treeNode, scope),
-            "IncDecStmt" => IncDecStmtProcessor.Prepare(treeNode, scope),
-            "StrictEqual" => false,
-            _ => throw new NotImplementedException(),
-        };
-    }
+    //public bool Prepare(Parser.TreeNode treeNode, Scope scope)
+    //{
+    //    return treeNode.FragmentName switch
+    //    {
+    //        "GoStmt" => GoStmtProcessor.Prepare(treeNode, scope),
+    //        "Literal" => LiteralProcessor.Prepare(treeNode, scope),
+    //        "UnaryExpr" => UnaryExprProcessor.Prepare(treeNode, scope),
+    //        "PrimaryExpr" => PrimaryExprProcessor.Prepare(treeNode, scope),
+    //        "Expression" => ExpressionProcessor.Prepare(treeNode, scope),
+    //        "SimpleStmt" => SimpleStmtProcessor.Prepare(treeNode, scope),
+    //        "Block" => BlockProcessor.Prepare(treeNode, scope),
+    //        "ReturnStmt" => ReturnStmtProcessor.Prepare(treeNode, scope),
+    //        "IfStmt" => IfStmtProcessor.Prepare(treeNode, scope),
+    //        "Assignment" => AssignmentProcessor.Prepare(treeNode, scope),
+    //        "ForStmt" => ForStmtProcessor.Prepare(treeNode, scope),
+    //        "Declaration" or "ShortVarDecl" => ShortVarDeclProcessor.Prepare(treeNode, scope),
+    //        "IncDecStmt" => IncDecStmtProcessor.Prepare(treeNode, scope),
+    //        "StrictEqual" => false,
+    //        _ => throw new NotImplementedException(),
+    //    };
+    //}
 }

@@ -4,7 +4,7 @@ using System.Reflection.Emit;
 
 namespace GoLangDotnet.Emitting;
 
-public record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitNode
+internal record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitNode
 {
     public Type ResultType => (OpCode.OperandType == OperandType.InlineField ? (Value as FieldInfo)?.FieldType : Value?.GetType()) ?? typeof(void);
 
@@ -56,7 +56,7 @@ public record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitN
                 //if (alterOpcode != default && num < 256)
                 //    generator.Emit(alterOpcode, num);
                 //else
-                    generator.Emit(OpCode, num);
+                generator.Emit(OpCode, num);
                 break;
 
             case long num:
@@ -76,7 +76,8 @@ public record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitN
                 //if (alterOpcode != default && label.Label!.Value.Id < 256)
                 //    generator.Emit(alterOpcode, label.Label!.Value);
                 //else
-                    generator.Emit(OpCode, label.Label!.Value);
+
+                generator.Emit(OpCode, label);
                 break;
             }
 
@@ -100,7 +101,7 @@ public record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmitN
         }
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
     }
 }

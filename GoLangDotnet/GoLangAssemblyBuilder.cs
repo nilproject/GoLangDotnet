@@ -80,18 +80,11 @@ public class GoLangAssemblyBuilder
         foreach (var package in context.OwnPackages.Values)
             packageCompiler.DefinePackageFunctions(package, rootScope);
 
-        while (true)
-        {
-            var repeat = false;
-            foreach (var package in context.OwnPackages.Values)
-                repeat |= packageCompiler.PreparePackage(package, rootScope);
-
-            if (!repeat)
-                break;
-        }
+        foreach (var package in context.OwnPackages.Values)
+            packageCompiler.BuildEmitNodes(package, rootScope);
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.Build(package, rootScope);
+            packageCompiler.Emit(package, rootScope);
 
         var entryPoint = context.OwnPackages.TryGetValue("main", out var pack)
                       && pack.Functions.TryGetValue("main", out var func)
@@ -123,9 +116,10 @@ public class GoLangAssemblyBuilder
             package.Functions.Add(name, new FunctionContext(name, null, null)
             {
                 ClrMethodInfo = method,
-                ParametersTypes = [.. prms.Select(x => x.ParameterType)],
+                Parameters = [.. prms.Select(x => new ParameterItem(x.Name, x.ParameterType, x.GetCustomAttribute<ParamArrayAttribute>() is not null))],
+                Returns = [new(method.ReturnParameter.Name, method.ReturnParameter.ParameterType, false)],
+                ContainsRestParamter = prms.Length > 0 && (prms[^1].Member.GetCustomAttribute<ParamArrayAttribute>() is not null),
                 ReturnType = method.ReturnType,
-                ContainsRestParamter = prms.Length > 0 && (prms[^1].Member.GetCustomAttribute<ParamArrayAttribute>() is not null)
             });
         }
 

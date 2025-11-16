@@ -1,31 +1,43 @@
 ﻿using System.Reflection;
 using System.Reflection.Emit;
+using System.Security.Claims;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace GoLangDotnet.Emitting;
 
-public record CallEmitNode : IEmitNode
+internal record CallEmitNode : IEmitNode
 {
     public CallEmitNode(MethodBase callingMethod)
     {
-        CallingMethod = callingMethod ?? throw new ArgumentNullException(nameof(callingMethod));
+        ClrMethodInfo = callingMethod ?? throw new ArgumentNullException(nameof(callingMethod));
     }
 
-    public MethodBase CallingMethod { get; }
-
-    public Type ResultType => CallingMethod switch
+    public CallEmitNode(FunctionContext function)
     {
-        MethodInfo mi => mi.ReturnType,
-        ConstructorInfo ci => ci.DeclaringType!,
-        null => throw new ArgumentNullException(),
-        _ => typeof(void)
-    };
+        Function = function ?? throw new ArgumentNullException(nameof(function));
+    }
+
+    public MethodBase? ClrMethodInfo { get; }
+    public FunctionContext? Function { get; }
+
+    public Type ResultType => ClrMethodInfo is not null 
+        ? ClrMethodInfo switch
+        {
+            MethodInfo mi => mi.ReturnType,
+            ConstructorInfo ci => ci.DeclaringType!,
+            null => throw new ArgumentNullException(),
+            _ => typeof(void)
+        }
+        : Function!.ReturnType;
 
     public void Emit(ILGenerator generator)
     {
-        EmitHelpers.EmitCall(generator, CallingMethod);
+        EmitHelpers.EmitCall(generator, ClrMethodInfo ?? Function!.ClrMethodInfo!);
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
+        if (ClrMethodInfo is null && Function?.ClrMethodInfo is null)
+            throw new InvalidOperationException("Method is not set");
     }
 }

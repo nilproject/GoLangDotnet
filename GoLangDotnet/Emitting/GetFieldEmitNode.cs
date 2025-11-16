@@ -17,7 +17,7 @@ internal record GetFieldEmitNode(Field Field, bool UseAddress = false) : IEmitNo
             EmitHelpers.EmitCall(generator, Field.ClrPropertyInfo.GetMethod!);
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
     }
 }

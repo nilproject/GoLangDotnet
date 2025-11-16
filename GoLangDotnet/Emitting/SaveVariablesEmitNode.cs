@@ -32,7 +32,7 @@ internal record SaveVariablesEmitNode(FunctionContext FunctionContext, Scope Sco
         }
     }
 
-    public void Prepare(ModuleBuilder module, IList<IEmitNode> methodBody, ILGenerator generator)
+    public void Prepare(ModuleBuilder module, Scope scope)
     {
         if (FunctionContext.ExternScope == null)
             throw new InvalidOperationException();
