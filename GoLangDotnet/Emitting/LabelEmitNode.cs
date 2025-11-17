@@ -35,13 +35,4 @@ internal record StateLabelEmitNode() : LabelEmitNode
 
     public int? Id;
     public int? ChildrenIdRangeEnd;
-
-    public override void Prepare(ModuleBuilder? module, Scope scope)
-    {
-        base.Prepare(module, scope);
-
-        //if (Children is not null)
-        //    foreach (var child in Children)
-        //        child.Prepare(module, methodBody, generator);
-    }
 }

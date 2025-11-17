@@ -5,13 +5,6 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class AssignmentProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    //{
-    //    return Utils.EnumerateExpressionList(treeNode["LeftExpression"]!)
-    //        .Concat(Utils.EnumerateExpressionList(treeNode["RightExpression"]!))
-    //        .Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
-    //}
-
     public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode["assign_op"]!.Value != "=")

@@ -41,23 +41,6 @@ internal class ExpressionProcessor(ProcessorsRepository processors) : StatementP
         _operatorInfo[op("||")] = (Operation.LogicalOr, 1);
     }
 
-    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    //{
-    //    if (treeNode.Children.Length == 1 && treeNode.Children[0].FragmentName is "UnaryExpr")
-    //        return processors.Prepare(treeNode.Children[0], scope);
-
-    //    var result = false;
-    //    var rightAst = treeNode;
-    //    while (rightAst.Children.Length > 1)
-    //    {
-    //        result |= processors.Prepare(rightAst.Children[0], scope);
-    //        rightAst = rightAst.Children[2];
-    //    }
-
-    //    result |= processors.Prepare(rightAst, scope);
-    //    return result;
-    //}
-
     public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode.Children.Length == 1 && treeNode.Children[0].FragmentName is "UnaryExpr")

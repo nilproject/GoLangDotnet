@@ -12,29 +12,6 @@ internal class DeclarationProcessor(ProcessorsRepository processors) : Statement
         Type,
     }
 
-    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    //{
-    //    IEnumerable<Parser.TreeNode> declarations;
-    //    if (treeNode.FragmentName is "Declaration")
-    //    {
-    //        treeNode = treeNode.Children[0];
-    //        declarations = treeNode.Children.Skip(1);
-    //    }
-    //    else
-    //    {
-    //        declarations = [treeNode];
-    //    }
-
-    //    var result = false;
-
-    //    foreach (var decl in declarations)
-    //    {
-    //        result |= Utils.EnumerateExpressionList(decl.Children[2]).Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
-    //    }
-
-    //    return result;
-    //}
-
     public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         var declType = DeclType.Variable;

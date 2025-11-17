@@ -27,10 +27,10 @@ namespace Sandbox
 
         public static void Test3()
         {
-            foreach (var i in Enumerable.Range(0, 10))
-            {
-                Console.WriteLine(i);
-            }
+            var t = ("123", "345");
+            var a = new object[2];
+            a[0] = t.Item1;
+            a[1] = t.Item2;
         }
 
         static void Main(string[] args)
@@ -60,7 +60,7 @@ namespace Sandbox
                 //var test3 = mainType.GetMethod("tupleReturn")!.Invoke(null, []);
                 File.WriteAllBytes("output.dll", new ReadOnlySpan<byte>(memoryStream.GetBuffer(), 0, (int)memoryStream.Length));
 
-#if true
+#if false
                 var channel = Channel.CreateUnbounded<int>();
                 var type = newAssembly.GetTypes().First(x => x.Name.Contains("async"));
                 var instance = Activator.CreateInstance(type);

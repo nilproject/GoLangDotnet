@@ -125,17 +125,14 @@ public class InternalFunctions
 
     private static readonly ConcurrentDictionary<RuntimeMethodHandle, ConcurrentDictionary<Type, Func<ITuple, object>>> _methodsCache = [];
 
-    public static void GoOperator(ITuple args, int methodToken)
+    public static void GoOperator(ITuple? args, int methodToken)
     {
-        if (args is null)
-            throw new ArgumentNullException(nameof(args));
-
-        if (args.GetType().IsValueType)
+        if (args is not null && args.GetType().IsValueType)
             throw new NotSupportedException("ValueType for args is not supported");
 
-        var method = Assembly.GetCallingAssembly().Modules.First().ResolveMethod(methodToken);
+        var method = Assembly.GetCallingAssembly().Modules.First().ResolveMethod(methodToken) ?? throw new ArgumentException("Method not found", nameof(methodToken));
 
-        Type argsType = args.GetType();
+        Type argsType = args?.GetType() ?? typeof(void);
         if (!_methodsCache.TryGetValue(method.MethodHandle, out var funcData) || !funcData.TryGetValue(argsType, out var func))
         {
             var proxiedMethod = proxyMethod(argsType, (MethodInfo)method);

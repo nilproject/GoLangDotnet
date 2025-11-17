@@ -68,26 +68,4 @@ internal sealed class ProcessorsRepository
             _ => throw new NotImplementedException(),
         };
     }
-
-    //public bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    //{
-    //    return treeNode.FragmentName switch
-    //    {
-    //        "GoStmt" => GoStmtProcessor.Prepare(treeNode, scope),
-    //        "Literal" => LiteralProcessor.Prepare(treeNode, scope),
-    //        "UnaryExpr" => UnaryExprProcessor.Prepare(treeNode, scope),
-    //        "PrimaryExpr" => PrimaryExprProcessor.Prepare(treeNode, scope),
-    //        "Expression" => ExpressionProcessor.Prepare(treeNode, scope),
-    //        "SimpleStmt" => SimpleStmtProcessor.Prepare(treeNode, scope),
-    //        "Block" => BlockProcessor.Prepare(treeNode, scope),
-    //        "ReturnStmt" => ReturnStmtProcessor.Prepare(treeNode, scope),
-    //        "IfStmt" => IfStmtProcessor.Prepare(treeNode, scope),
-    //        "Assignment" => AssignmentProcessor.Prepare(treeNode, scope),
-    //        "ForStmt" => ForStmtProcessor.Prepare(treeNode, scope),
-    //        "Declaration" or "ShortVarDecl" => ShortVarDeclProcessor.Prepare(treeNode, scope),
-    //        "IncDecStmt" => IncDecStmtProcessor.Prepare(treeNode, scope),
-    //        "StrictEqual" => false,
-    //        _ => throw new NotImplementedException(),
-    //    };
-    //}
 }

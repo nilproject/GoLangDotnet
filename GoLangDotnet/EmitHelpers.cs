@@ -209,11 +209,11 @@ internal static class EmitHelpers
         }
     }
 
-    internal static void EmitLoadVar(this ILGenerator generator, LocalBuilder variable, bool address = false)
+    internal static void EmitLoadVar(this ILGenerator generator, LocalVariableInfo variable, bool address = false)
     {
         if (address)
         {
-            generator.Emit(variable.LocalIndex < 256 ? OpCodes.Ldloca_S : OpCodes.Ldloca, variable);
+            generator.Emit(variable.LocalIndex < 256 ? OpCodes.Ldloca_S : OpCodes.Ldloca, variable.LocalIndex);
             return;
         }
 
@@ -223,7 +223,7 @@ internal static class EmitHelpers
             case 1: generator.Emit(OpCodes.Ldloc_1); break;
             case 2: generator.Emit(OpCodes.Ldloc_2); break;
             case 3: generator.Emit(OpCodes.Ldloc_3); break;
-            default: generator.Emit(variable.LocalIndex < 256 ? OpCodes.Ldloc_S : OpCodes.Ldloc, variable); break;
+            default: generator.Emit(variable.LocalIndex < 256 ? OpCodes.Ldloc_S : OpCodes.Ldloc, variable.LocalIndex); break;
         }
     }
 

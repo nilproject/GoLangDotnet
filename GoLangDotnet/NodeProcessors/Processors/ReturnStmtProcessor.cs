@@ -6,18 +6,11 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    //{
-    //    return Utils
-    //        .EnumerateExpressionList(treeNode.Children[1])
-    //        .Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
-    //}
-
     public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         var returnParametersInfo = scope.Function!.Ast!["Signature\\Result\\Parameters"] is { } prmsAst
             ? Utils.EnumerateParametersList(prmsAst, scope).ToArray()
-            : [new ParameterItem("", scope.Function.ClrMethodInfo!.ReturnType, false)];
+            : [new ParameterItem("", scope.Function.ReturnType, false)];
 
         if (treeNode.Children[1].FragmentName == "ExpressionList")
         {
@@ -34,11 +27,11 @@ internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementP
 
             if (returnParametersInfo.Length > 1)
             {
-                var tupleConstructor = scope.Function.ClrMethodInfo!.ReturnType.GetConstructors()[0];
+                var tupleConstructor = scope.Function.ReturnType.GetConstructors()[0];
                 yield return new CallEmitNode(tupleConstructor);
 
-                if (scope.Function.ClrMethodInfo!.ReturnType.IsValueType)
-                    yield return new ReLoadValueEmitNode(scope.Function.ClrMethodInfo!.ReturnType, false);
+                if (scope.Function.ReturnType.IsValueType)
+                    yield return new ReLoadValueEmitNode(scope.Function.ReturnType, false);
             }
         }
         else

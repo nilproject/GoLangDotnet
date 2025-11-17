@@ -10,18 +10,17 @@ internal class FunctionProcessor(ProcessorsRepository processors)
     private const MethodAttributes _methodAttributes = MethodAttributes.Static | MethodAttributes.Public | MethodAttributes.HideBySig;
     private const FieldAttributes _stateMachineFieldAttributes = FieldAttributes.RTSpecialName | FieldAttributes.Public;
 
-    /*public bool Prepare(FunctionContext function, Scope scope)
-    {
-        var functionScope = scope.GetChild(function);
-        return processors.Prepare(function.Ast!["Body"]!, functionScope);
-    }*/
-
     public void BuildEmitNodes(FunctionContext function, Scope scope)
     {
         var functionScope = scope.GetChild(function);
 
         foreach (var prm in function.Parameters)
-            functionScope.Entities!.Add(prm.Name!, new(prm.Name!, prm.Type, functionScope) { });
+        {
+            if (prm.Name is not null)
+            {
+                functionScope.Entities!.Add(prm.Name, new(prm.Name, prm.Type, functionScope) { });
+            }
+        }
 
         foreach (var parameter in function.Returns)
         {
@@ -103,10 +102,13 @@ internal class FunctionProcessor(ProcessorsRepository processors)
 
             var implGenerator = implMethod.GetILGenerator();
 
-            function.StateMachine.SuspendLabel.Prepare(functionScope.Module!, scope);
+            function.StateMachine.SuspendLabel.Prepare(functionScope.Module!, functionScope);
 
             foreach (var ent in functionScope.Entities)
             {
+                if (ent.Key.StartsWith("<temp>"))
+                    continue;
+
                 ent.Value.ClrParameterInfo = null;
                 ent.Value.ClrLocalVariableInfo = implGenerator.DeclareLocal(ent.Value.Type);
                 ent.Value.ClrFieldInfo = externScopeType.DefineField("<var>" + ent.Key, ent.Value.Type, _stateMachineFieldAttributes);
@@ -138,23 +140,9 @@ internal class FunctionProcessor(ProcessorsRepository processors)
             int resumeLabelsIdCounter = 0;
             updateLabelsIdsRange(function.StateMachine.ResumeLabels[0], ref resumeLabelsIdCounter);
 
-            //var initRunLabel = implGenerator.DefineLabel();
             implGenerator.Emit(OpCodes.Ldc_I4_M1);
             implGenerator.Emit(OpCodes.Ceq);
             implGenerator.Emit(OpCodes.Brfalse, function.StateMachine.ResumeLabels[0]);
-
-            /*int resumeLabelsIdCounter = 0;
-            foreach (var label in function.StateMachine.ResumeLabels)
-            {
-                var endId = updateLabelsIdsRange(label, ref resumeLabelsIdCounter);
-                EmitHelpers.EmitLoadPrm(implGenerator, statePrm);
-                EmitHelpers.EmitLoadField(implGenerator, function.StateMachine.StateIndex.ClrFieldInfo);
-                implGenerator.Emit(OpCodes.Ldc_I4, endId);
-                implGenerator.Emit(OpCodes.Clt);
-                implGenerator.Emit(OpCodes.Brtrue, label);
-            }*/
-
-            //implGenerator.MarkLabel(initRunLabel);
 
             for (int i = 0; i < emitNodes.Length; i++)
                 emitNodes[i].Emit(implGenerator);
@@ -164,12 +152,16 @@ internal class FunctionProcessor(ProcessorsRepository processors)
             implGenerator.Emit(OpCodes.Ret);
 
             _ = externScopeType.CreateType();
+
             generator.Emit(OpCodes.Ret);
         }
         else
         {
-            foreach (var node in emitNodes)
-                node.Prepare(functionScope.Module!, scope);
+            foreach (var ent in functionScope.Entities)
+            {
+                ent.Value.ClrParameterInfo = null;
+                ent.Value.ClrLocalVariableInfo = generator.DeclareLocal(ent.Value.Type);
+            }
 
             foreach (var node in emitNodes)
                 node.Emit(generator);
@@ -200,7 +192,7 @@ internal class FunctionProcessor(ProcessorsRepository processors)
             Ast = functionAst,
             Parameters = parameters,
             Returns = returns,
-            ContainsRestParamter = parameters.Length > 0 ? parameters[^1].IsRestParamter : false,
+            ContainsRestParamter = parameters.Length > 0 ? parameters[^1].IsRestParameter : false,
             ReturnType = returns switch
             {
                 { Length: 0 } => typeof(void),
@@ -225,7 +217,7 @@ internal class FunctionProcessor(ProcessorsRepository processors)
         {
             var parameter = parameters[i];
             var prm = methodInfo.DefineParameter(i + 1, ParameterAttributes.None, parameter.Name);
-            if (parameter.IsRestParamter)
+            if (parameter.IsRestParameter)
                 prm.SetCustomAttribute(new CustomAttributeBuilder(typeof(ParamArrayAttribute).GetConstructor(Type.EmptyTypes)!, []));
         }
 

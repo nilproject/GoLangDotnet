@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -14,7 +15,9 @@ internal record SuspendPointEmitNode(IEmitNode TaskSourceNode, Scope Scope) : IE
     private Variable? _tempVar;
     private ReLoadValueEmitNode? _reLoadValueEmitNode;
 
-    public Type ResultType => TaskSourceNode.ResultType.IsConstructedGenericType ? TaskSourceNode.ResultType.GetGenericArguments()[0] : TaskSourceNode.ResultType;
+    public Type ResultType => TaskSourceNode.ResultType.IsConstructedGenericType && TaskSourceNode.ResultType.GetCustomAttribute<AsyncMethodBuilderAttribute>() is not null
+        ? TaskSourceNode.ResultType.GetGenericArguments()[0] 
+        : TaskSourceNode.ResultType;
 
     public void Emit(ILGenerator generator)
     {
@@ -77,32 +80,6 @@ internal record SuspendPointEmitNode(IEmitNode TaskSourceNode, Scope Scope) : IE
                 _reLoadValueEmitNode = new ReLoadValueEmitNode(getAwaiterMethod.ReturnType, true);
                 _reLoadValueEmitNode.Prepare(module, scope);
             }
-
-            /*_emitNodes = [];
-
-            _emitNodes.Add(new StoreVariableEmitNode(_tempVar));
-
-            _emitNodes.Add(new LoadVariableEmitNode(_tempVar, true));
-
-            _emitNodes.Add(new CallEmitNode(_tempVar.Type.GetMethod(nameof(ValueTask<>.GetAwaiter))!));
-            _emitNodes.Add(new ReLoadValueEmitNode(_emitNodes[^1].ResultType, true));
-            _emitNodes.Add(new LoadVariableEmitNode(Scope.Function.ExternScopeVariable!));
-            _emitNodes.Add(new GetFieldEmitNode(stateMachine.ContinueAction));
-            _emitNodes.Add(new CallEmitNode(_emitNodes[^3].ResultType.GetMethod(nameof(ValueTaskAwaiter.OnCompleted))!));
-
-            _emitNodes.Add(new LoadVariableEmitNode(Scope.Function.ExternScopeVariable!));
-            _emitNodes.Add(new Constant(new Lazy<int>(() => _resumeLabel.Id!.Value)));
-            _emitNodes.Add(new SetFieldEmitNode(stateMachine.StateIndex));
-
-            _emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, stateMachine.SuspendLabel));
-
-            _emitNodes.Add(_resumeLabel);
-
-            _emitNodes.Add(new LoadVariableEmitNode(_tempVar, true));
-            _emitNodes.Add(new GetPropertyEmitNode(_tempVar.Type.GetProperty(nameof(ValueTask<>.Result))!));
-
-            foreach (var node in _emitNodes)
-                node.Prepare(module, scope);*/
         }
     }
 }

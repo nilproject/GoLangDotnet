@@ -9,34 +9,6 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class UnaryExprProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    //{
-    //    if (treeNode.Children[0].FragmentName == "PrimaryExpr")
-    //        return processors.PrimaryExprProcessor.Prepare(treeNode.Children[0], scope);
-    //    else
-    //    {
-    //        switch (treeNode["unary_op"]!.Value)
-    //        {
-    //            case "<-":
-    //            {
-    //                if (scope.Function!.StateMachine is null)
-    //                {
-    //                    scope.Function.ReturnType = scope.Function.ReturnType == typeof(void)
-    //                        ? typeof(ValueTask) 
-    //                        : typeof(ValueTask<>).MakeGenericType(scope.Function.ReturnType);
-    //                    scope.Function.StateMachine ??= new();
-    //                    processors.Prepare(treeNode.Children[1], scope);
-    //                    return true;
-    //                }
-
-    //                return processors.Prepare(treeNode.Children[1], scope);
-    //            }
-
-    //            default: throw new NotImplementedException();
-    //        }
-    //    }
-    //}
-
     public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         if (treeNode.Children[0].FragmentName == "PrimaryExpr")

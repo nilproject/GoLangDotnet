@@ -8,11 +8,6 @@ namespace GoLangDotnet.NodeProcessors.Processors;
 
 internal class GoStmtProcessor(ProcessorsRepository processors) : StatementProcessor
 {
-    //public override bool Prepare(Parser.TreeNode treeNode, Scope scope)
-    //{
-    //    return Utils.EnumerateExpressionList(treeNode["Arguments"]!.Children[1]).Aggregate(false, (x, y) => x | processors.Prepare(y, scope));
-    //}
-
     public override IEnumerable<IEmitNode> BuildEmitNodes(Parser.TreeNode treeNode, Scope scope)
     {
         var functionIdentifier = treeNode.Children[1];
@@ -36,19 +31,15 @@ internal class GoStmtProcessor(ProcessorsRepository processors) : StatementProce
 
         var result = new List<IEmitNode>();
 
-        //var types = new Type[arguments.Length];
-        //for (int i = 0; i < arguments.Length; i++)
-        //{
-        //    var arg = arguments[i];
-        //    result.AddRange(processors.Build(arg, method));
-        //    types[i] = result[^1].ResultType;
-        //}
+        if (arguments.Length > 0)
+        {
+            var types = Utils.AddArguments(processors, function.Parameters, result, arguments, scope, function.Name);
+            var tupleType = Utils.MakeTupleType(types);
+            result.Add(new CallEmitNode(tupleType.GetConstructor(types)!));
+        }
+        else
+            result.Add(new Constant(null));
 
-        var types = Utils.AddArguments(processors, function, result, arguments, scope);
-        
-        var tupleType = Utils.MakeTupleType(types);
-
-        result.Add(new CallEmitNode(tupleType.GetConstructor(types)!));
         result.Add(new SingleOpcodeEmitNode(OpCodes.Ldc_I4, function.ClrMethodInfo));
         result.Add(new CallEmitNode(typeof(InternalFunctions).GetMethod(nameof(InternalFunctions.GoOperator))!));
 

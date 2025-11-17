@@ -1,8 +1,10 @@
-﻿using System.Reflection.Emit;
+﻿using System;
+using System.Reflection;
+using System.Reflection.Emit;
 
 namespace GoLangDotnet.Emitting;
 
-internal class UnpackTupleEmitNode(Type tupleType, Type[] targetTypes) : IEmitNode
+internal class UnpackTupleEmitNode(Type tupleType, ParameterItem[] targetParameters) : IEmitNode
 {
     public Type ResultType => tupleType;
 
@@ -10,35 +12,53 @@ internal class UnpackTupleEmitNode(Type tupleType, Type[] targetTypes) : IEmitNo
 
     public void Emit(ILGenerator generator)
     {
-        generator.Emit(OpCodes.Dup);
         EmitHelpers.EmitStoreVar(generator, TempVariable!.ClrLocalVariableInfo!);
-
-        if (tupleType.IsValueType)
+        MemberInfo[] fields = tupleType.IsValueType ? tupleType.GetFields() : tupleType.GetProperties();
+        var argsCount = fields.Length;
+        for (var i = 0; i < argsCount; i++)
         {
-            var fields = tupleType.GetFields();
-            for (var i = 0; i < fields.Length; i++)
+            if (i >= targetParameters.Length - 1 && targetParameters[^1].IsRestParameter)
             {
-                if (i > 0)
-                    EmitHelpers.EmitLoadVar(generator, TempVariable!.ClrLocalVariableInfo!);
+                if (i == targetParameters.Length - 1)
+                {
+                    generator.EmitPushConstant_I4(argsCount - targetParameters.Length + 1);
+                    generator.Emit(OpCodes.Newarr, targetParameters[^1].Type.GetElementType()!);
+                }
 
-                generator.Emit(OpCodes.Ldfld, fields[i]);
+                generator.Emit(OpCodes.Dup);
 
-                if (targetTypes[i] != fields[i].FieldType)
-                    EmitHelpers.EmitConvert(generator, fields[i].FieldType, targetTypes[i], false);
+                generator.EmitPushConstant_I4(i - targetParameters.Length + 1);
+
+                var valueType = loadValue(generator, fields, i, TempVariable!.ClrLocalVariableInfo!);
+
+                EmitHelpers.EmitConvert(generator, valueType, targetParameters[^1].Type.GetElementType()!, false);
+
+                generator.EmitStoreArrayElem(targetParameters[^1].Type.GetElementType()!);
+            }
+            else
+            {
+                var valueType = loadValue(generator, fields, i, TempVariable!.ClrLocalVariableInfo!);
+
+                if (targetParameters[i].Type != valueType)
+                    EmitHelpers.EmitConvert(generator, valueType, targetParameters[i].Type, false);
             }
         }
-        else
+
+        static Type loadValue(ILGenerator generator, MemberInfo[] fields, int i, LocalVariableInfo localVariableInfo)
         {
-            var props = tupleType.GetProperties();
-            for (var i = 0; i < props.Length; i++)
+            EmitHelpers.EmitLoadVar(generator, localVariableInfo);
+
+            switch (fields[i])
             {
-                if (i > 0)
-                    EmitHelpers.EmitLoadVar(generator, TempVariable!.ClrLocalVariableInfo!);
+                case FieldInfo field:
+                    generator.Emit(OpCodes.Ldfld, field);
+                    return field.FieldType;
 
-                EmitHelpers.EmitCall(generator, props[i].GetMethod ?? throw new InvalidOperationException("Something gone wrong"));
+                case PropertyInfo property:
+                    generator.EmitCall(property.GetMethod ?? throw new InvalidOperationException("Something gone wrong"));
+                    return property.PropertyType;
 
-                if (targetTypes[i] != props[i].PropertyType)
-                    EmitHelpers.EmitConvert(generator, props[i].PropertyType, targetTypes[i], false);
+                default: throw new InvalidOperationException();
             }
         }
     }

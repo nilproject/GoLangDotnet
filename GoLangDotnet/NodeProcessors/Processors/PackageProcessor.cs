@@ -54,33 +54,6 @@ internal class PackageProcessor()
         }
     }
 
-    //internal bool PreparePackage(PackageContext package, Scope scope)
-    //{
-    //    var result = false;
-    //    while (true)
-    //    {
-    //        var repeat = false;
-    //        foreach (var file in package.Files)
-    //        {
-    //            var fileScope = scope.GetChild(file);
-    //            foreach (var function in package.Functions)
-    //            {
-    //                if (function.Value.File == file)
-    //                {
-    //                    repeat |= _functionProcessor.Prepare(function.Value, fileScope);
-    //                }
-    //            }
-    //        }
-
-    //        if (!repeat)
-    //            break;
-
-    //        result = true;
-    //    }
-
-    //    return result;
-    //}
-
     internal void DefinePackage(PackageContext package, ModuleBuilder moduleBuilder)
     {
         package.ClrTypeBuilder = moduleBuilder.DefineType(

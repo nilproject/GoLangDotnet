@@ -12,7 +12,7 @@ internal static class Utils
 {
     public static IEnumerable<Parser.TreeNode> EnumerateExpressionList(Parser.TreeNode treeNode)
     {
-        Debug.Assert(treeNode.Children[0].FragmentName == "Expression");
+        Debug.Assert(treeNode.Children[0].FragmentName is "Expression");
 
         yield return treeNode.Children[0];
 
@@ -29,14 +29,16 @@ internal static class Utils
                 .Enumerate("[ParameterList]\\[ParameterDecl]")
                 .SelectMany(x =>
                 {
-                    var isRest = x.Children[1].Value == "...";
+                    var isRest = x["..."]?.Value is not null;
 
                     var type = (Type)scope.ResolveEntity(x["Type"]!)!;
                     if (isRest)
                         type = type.MakeArrayType();
 
-                    var prms = EnumerateIdentifiers(x["[IdentifierList]"]!)
-                        .Select(identifier => new ParameterItem(identifier.Value, type, isRest));
+                    var identifiers = x["[IdentifierList]"];
+                    var prms = identifiers is null
+                        ? [new ParameterItem(null, type, isRest)]
+                        : EnumerateIdentifiers(identifiers).Select(identifier => new ParameterItem(identifier.Value, type, isRest));
 
                     return prms;
                 });
@@ -81,88 +83,105 @@ internal static class Utils
 
     public static Type[] AddArguments(
         ProcessorsRepository processors,
-        FunctionContext callingFunction,
-        List<IEmitNode> result,
+        ParameterItem[] parameters,
+        List<IEmitNode> emitNodes,
         Parser.TreeNode[] arguments,
-        Scope scope)
+        Scope scope,
+        string functionName)
     {
-        var parameters = callingFunction.Parameters;
-
         var types = new List<Type>();
 
-        if (parameters.Length > 0)
+        if (arguments.Length == 1)
         {
-            if (parameters[^1].Type.HasElementType
-                && (parameters[^1].IsRestParamter || callingFunction.ContainsRestParamter))
+            emitNodes.AddRange(processors.BuildEmitNodes(arguments[0], scope));
+            if (emitNodes[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
             {
-                var restParamElementType = parameters[^1].Type.GetElementType()!;
-                for (var i = 0; i < arguments.Length; i++)
+                if (arguments.Length != 1)
+                    throw new InvalidOperationException("Multiple value in single value context");
+
+                if (emitNodes[^1].ResultType.IsValueType)
                 {
-                    if (i < parameters.Length - 1)
-                    {
-                        result.AddRange(processors.BuildEmitNodes(arguments[i], scope));
-                        if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
-                        {
-                            if (arguments.Length != 1)
-                                throw new InvalidOperationException("Multiple value in single value context");
+                    var fields = emitNodes[^1].ResultType.GetFields();
+                    if (fields.Length != parameters.Length && (parameters.Length == 0 || !parameters[^1].IsRestParameter))
+                        throw new InvalidOperationException("Mismatch numbers of values");
 
-                            throw new NotImplementedException();
-                        }
-
-                        types.Add(result[^1].ResultType);
-                    }
-                    else
-                    {
-                        if (i == parameters.Length - 1)
-                        {
-                            result.Add(new NewArrayEmitNode(restParamElementType, arguments.Length - i));
-                            types.Add(result[^1].ResultType);
-                        }
-
-                        result.Add(new SingleOpcodeEmitNode(OpCodes.Dup));
-                        result.Add(new Constant(i - (parameters.Length - 1)));
-                        result.AddRange(processors.BuildEmitNodes(arguments[i], scope));
-
-                        if (restParamElementType != result[^1].ResultType)
-                            result.AddRange(new ConvertEmitNode(result[^1].ResultType, restParamElementType));
-
-                        result.Add(new StoreArrayValueEmitNode(restParamElementType));
-                    }
+                    emitNodes.Add(new UnpackTupleEmitNode(emitNodes[^1].ResultType!, parameters));
                 }
+                else
+                {
+                    var props = emitNodes[^1].ResultType.GetProperties();
+                    if (props.Length != parameters.Length && (parameters.Length == 0 || !parameters[^1].IsRestParameter))
+                        throw new InvalidOperationException("Mismatch numbers of values");
 
-                if (arguments.Length < parameters.Length - 1)
-                    throw new InvalidOperationException("Not enought arguments for function \"" + callingFunction.Name + "\"");
-                else if (arguments.Length == parameters.Length - 1)
-                    result.Add(new NewArrayEmitNode(restParamElementType, 0));
+                    emitNodes.Add(new UnpackTupleEmitNode(emitNodes[^1].ResultType!, parameters));
+                }
             }
             else
             {
-                for (var i = 0; i < arguments.Length; i++)
+                if (parameters.Length != 1)
+                    throw new InvalidOperationException("Mismatch numbers of values");
+
+                if (parameters[0].Type.HasElementType && parameters[0].IsRestParameter)
                 {
-                    result.AddRange(processors.BuildEmitNodes(arguments[i], scope));
-                    if (result[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
+                    var restParamElementType = parameters[0].Type.GetElementType()!;
+                    emitNodes.Insert(0, new NewArrayEmitNode(restParamElementType, 1));
+                    emitNodes.Insert(1, new SingleOpcodeEmitNode(OpCodes.Dup));
+                    emitNodes.Insert(2, new Constant(0));
+                    emitNodes.Add(new StoreArrayValueEmitNode(restParamElementType));
+
+                    types.Add(emitNodes[^1].ResultType);
+                }
+            }
+        }
+        else if (parameters.Length > 0 && parameters[^1].Type.HasElementType && parameters[^1].IsRestParameter)
+        {
+            var restParamElementType = parameters[^1].Type.GetElementType()!;
+            for (var i = 0; i < arguments.Length; i++)
+            {
+                if (i < parameters.Length - 1)
+                {
+                    emitNodes.AddRange(processors.BuildEmitNodes(arguments[i], scope));
+                    if (emitNodes[^1].ResultType?.GetInterfaces().Contains(typeof(ITuple)) is true)
                     {
                         if (arguments.Length != 1)
                             throw new InvalidOperationException("Multiple value in single value context");
 
-                        if (result[^1].ResultType.IsValueType)
-                        {
-                            var fields = result[^1].ResultType.GetFields();
-                            if (fields.Length != parameters.Length)
-                                throw new InvalidOperationException("Mismatch numbers of values");
-
-                            result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.Type)]));
-                        }
-                        else
-                        {
-                            var props = result[^1].ResultType.GetProperties();
-                            if (props.Length != parameters.Length)
-                                throw new InvalidOperationException("Mismatch numbers of values");
-
-                            result.Add(new UnpackTupleEmitNode(result[^1].ResultType!, [.. parameters.Select(x => x.Type)]));
-                        }
+                        throw new NotImplementedException();
                     }
+
+                    types.Add(emitNodes[^1].ResultType);
                 }
+                else
+                {
+                    if (i == parameters.Length - 1)
+                    {
+                        emitNodes.Add(new NewArrayEmitNode(restParamElementType, arguments.Length - i));
+                        types.Add(emitNodes[^1].ResultType);
+                    }
+
+                    emitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Dup));
+                    emitNodes.Add(new Constant(i - (parameters.Length - 1)));
+                    emitNodes.AddRange(processors.BuildEmitNodes(arguments[i], scope));
+
+                    if (restParamElementType != emitNodes[^1].ResultType)
+                        emitNodes.AddRange(new ConvertEmitNode(emitNodes[^1].ResultType, restParamElementType));
+
+                    emitNodes.Add(new StoreArrayValueEmitNode(restParamElementType));
+                }
+            }
+
+            if (arguments.Length < parameters.Length - 1)
+                throw new InvalidOperationException("Not enought arguments for function \"" + functionName + "\"");
+            else if (arguments.Length == parameters.Length - 1)
+                emitNodes.Add(new NewArrayEmitNode(restParamElementType, 0));
+
+            types.Add(emitNodes[^1].ResultType);
+        }
+        else
+        {
+            for (var i = 0; i < arguments.Length; i++)
+            {
+                emitNodes.AddRange(processors.BuildEmitNodes(arguments[i], scope));
             }
         }
 
