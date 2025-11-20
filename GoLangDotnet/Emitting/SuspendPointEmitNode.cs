@@ -67,11 +67,11 @@ internal record SuspendPointEmitNode(IEmitNode TaskSourceNode, Scope Scope) : IE
             _resumeLabel = new StateLabelEmitNode();
             stateMachine.ResumeLabels.Add(_resumeLabel);
 
-            _tempVar = Scope.Function.StateMachine.TasksVars.FirstOrDefault(x => x.Type == TaskSourceNode.ResultType);
+            _tempVar = Scope.Entities.Values.FirstOrDefault(x => x.Type == TaskSourceNode.ResultType);
             if (_tempVar is null)
             {
-                _tempVar = new Variable("<task>" + Scope.Function.StateMachine.TasksVars.Count, TaskSourceNode.ResultType, Scope);
-                Scope.Function.StateMachine.TasksVars.Add(_tempVar);
+                _tempVar = new Variable("<task>" + Scope.Entities.Values.Count(static x => x.Name.StartsWith("<task>")), TaskSourceNode.ResultType, Scope);
+                Scope.Entities.Add(_tempVar.Name, _tempVar);
             }
 
             var getAwaiterMethod = _tempVar.Type.GetMethod(nameof(ValueTask<>.GetAwaiter))!;

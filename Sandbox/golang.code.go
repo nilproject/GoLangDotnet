@@ -17,7 +17,7 @@ import "fmt"
 	return "hello, world"
 }*/
 
-/*func async(c <-chan int) {
+func async(c <-chan int) {
 	for i:= 0; i < 3; i++ {
 		var v = <-c;
 		fmt.Print(i, v, "\n");
@@ -30,18 +30,6 @@ func main() {
 	for i := range 10 {
 		ch <- i;
 	}
-}*/
-
-func boo(int, int) {
-
-}
-
-func foo() (string, string) {
-	return "hello", "world"
-}
-
-func main() {
-	fmt.Print(foo())
 }
 
 /*func foo() func() string {

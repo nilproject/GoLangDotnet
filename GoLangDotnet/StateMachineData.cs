@@ -8,7 +8,6 @@ internal sealed class StateMachineData()
     public readonly Field ContinueAction = new("<>continueAction",typeof(Action));
     public readonly Field StateIndex = new("<>stateIndex", typeof(int));
     public readonly Field State = new("<>state", typeof(object));
-    public readonly List<Variable> TasksVars = [];
     public readonly List<StateLabelEmitNode> ResumeLabels = [];
     public StateLabelEmitNode SuspendLabel = new();
 }

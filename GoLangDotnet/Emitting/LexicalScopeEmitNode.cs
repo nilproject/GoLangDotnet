@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -47,12 +48,29 @@ internal class LexicalScopeEmitNode : IEmitNode
             {
                 generator.BeginScope();
 
+                foreach (var ent in _scope.Entities!)
+                {
+                    if (ent.Value.ClrParameterInfo is null or { IsRetval: true }
+                        && ent.Value.ClrLocalVariableInfo is null)
+                    {
+                        ent.Value.ClrLocalVariableInfo = generator.DeclareLocal(ent.Value.Type);
+                    }
+                    else
+                        Debug.Fail("check this");
+                }
+
                 if (_scope.Function!.StateMachine is not null)
                 {
                     if (_statesCount < _anotherNode!._statesCount && _scope.Entities!.Count > 0)
                     {
                         foreach (var ent in _scope.Entities!)
                         {
+                            if (ent.Value.ClrParameterInfo is null or { IsRetval: true }
+                                && ent.Value.ClrLocalVariableInfo is null)
+                            {
+                                ent.Value.ClrLocalVariableInfo = generator.DeclareLocal(ent.Value.Type);
+                            }
+
                             ent.Value.ClrFieldInfo = _scope.Function.ExternScope!.DefineField(
                                 "<var>" + ent.Key, 
                                 ent.Value.Type, 
@@ -78,20 +96,6 @@ internal class LexicalScopeEmitNode : IEmitNode
 
             case TypeOfNode.End:
             {
-                //var pathTroughtLabel = new LabelEmitNode();
-                //EmitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, pathTroughtLabel));
-
-                //EmitNodes.Add(Function.StateMachine.SuspendLabel);
-
-                //PrevSuspendLabel.Children ??= [];
-                //PrevSuspendLabel.Children.Add(Function.StateMachine.SuspendLabel);
-                //Function.StateMachine.SuspendLabel = PrevSuspendLabel;
-
-                ////EmitNodes.Add(new SaveVariablesEmitNode(Function.StateMachine, Scope));
-                //EmitNodes.Add(new SingleOpcodeEmitNode(OpCodes.Br, Function.StateMachine.SuspendLabel));
-
-                //EmitNodes.Add(pathTroughtLabel);
-
                 generator.EndScope();
                 break;
             }

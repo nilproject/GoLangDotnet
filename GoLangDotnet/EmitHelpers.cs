@@ -205,7 +205,14 @@ internal static class EmitHelpers
             case 6: generator.Emit(OpCodes.Ldc_I4_6); break;
             case 7: generator.Emit(OpCodes.Ldc_I4_7); break;
             case 8: generator.Emit(OpCodes.Ldc_I4_8); break;
-            default: generator.Emit(value < 256 ? OpCodes.Ldc_I4_S : OpCodes.Ldc_I4, value); break;
+            default:
+            {
+                if ((sbyte)value == value)
+                    generator.Emit(OpCodes.Ldc_I4_S, (byte)value);
+                else
+                    generator.Emit(OpCodes.Ldc_I4, value);
+                break;
+            }
         }
     }
 
@@ -319,19 +326,19 @@ internal static class EmitHelpers
     internal static OpCode? AlternateComapreOpcodeToBranchOpcode(OpCode opCode)
     {
         if (OpCodes.Ceq.Value == opCode.Value)
-            return OpCodes.Bne_Un_S;
+            return OpCodes.Bne_Un;
 
         if (OpCodes.Clt.Value == opCode.Value)
-            return OpCodes.Bge_S;
+            return OpCodes.Bge;
 
         if (OpCodes.Cgt.Value == opCode.Value)
-            return OpCodes.Ble_S;
+            return OpCodes.Ble;
 
         if (OpCodes.Clt_Un.Value == opCode.Value)
-            return OpCodes.Bge_Un_S;
+            return OpCodes.Bge_Un;
 
         if (OpCodes.Cgt_Un.Value == opCode.Value)
-            return OpCodes.Ble_Un_S;
+            return OpCodes.Ble_Un;
 
         return null;
     }

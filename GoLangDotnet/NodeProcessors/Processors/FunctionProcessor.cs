@@ -72,9 +72,6 @@ internal class FunctionProcessor(ProcessorsRepository processors)
             function.StateMachine.ContinueAction.ClrFieldInfo = externScopeType!.DefineField(function.StateMachine.ContinueAction.Name, function.StateMachine.ContinueAction.Type, _stateMachineFieldAttributes);
             function.StateMachine.StateIndex.ClrFieldInfo = externScopeType.DefineField(function.StateMachine.StateIndex.Name, function.StateMachine.StateIndex.Type, _stateMachineFieldAttributes);
 
-            foreach (var tempVar in function.StateMachine.TasksVars)
-                tempVar.ClrFieldInfo = externScopeType.DefineField(tempVar.Name, tempVar.Type, _stateMachineFieldAttributes);
-
             var implMethod = externScopeType.DefineMethod("Invoke", MethodAttributes.Public | MethodAttributes.HideBySig);
 
             {
@@ -106,11 +103,12 @@ internal class FunctionProcessor(ProcessorsRepository processors)
 
             foreach (var ent in functionScope.Entities)
             {
+                ent.Value.ClrParameterInfo = null;
+                ent.Value.ClrLocalVariableInfo = implGenerator.DeclareLocal(ent.Value.Type);
+
                 if (ent.Key.StartsWith("<temp>"))
                     continue;
 
-                ent.Value.ClrParameterInfo = null;
-                ent.Value.ClrLocalVariableInfo = implGenerator.DeclareLocal(ent.Value.Type);
                 ent.Value.ClrFieldInfo = externScopeType.DefineField("<var>" + ent.Key, ent.Value.Type, _stateMachineFieldAttributes);
             }
 

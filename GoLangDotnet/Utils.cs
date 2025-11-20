@@ -127,7 +127,18 @@ internal static class Utils
                     emitNodes.Insert(0, new NewArrayEmitNode(restParamElementType, 1));
                     emitNodes.Insert(1, new SingleOpcodeEmitNode(OpCodes.Dup));
                     emitNodes.Insert(2, new Constant(0));
+
+                    if (restParamElementType != emitNodes[^1].ResultType)
+                        emitNodes.AddRange(new ConvertEmitNode(emitNodes[^1].ResultType, restParamElementType));
+
                     emitNodes.Add(new StoreArrayValueEmitNode(restParamElementType));
+
+                    types.Add(emitNodes[^1].ResultType);
+                }
+                else
+                {
+                    if (parameters[0].Type != emitNodes[^1].ResultType)
+                        emitNodes.AddRange(new ConvertEmitNode(emitNodes[^1].ResultType, parameters[0].Type));
 
                     types.Add(emitNodes[^1].ResultType);
                 }
