@@ -40,7 +40,7 @@ internal class GoStmtProcessor(ProcessorsRepository processors) : StatementProce
         else
             result.Add(new Constant(null));
 
-        result.Add(new SingleOpcodeEmitNode(OpCodes.Ldc_I4, function.ClrMethodInfo));
+        result.Add(new SingleOpcodeEmitNode(OpCodes.Ldc_I4, function));
         result.Add(new CallEmitNode(typeof(InternalFunctions).GetMethod(nameof(InternalFunctions.GoOperator))!));
 
         return result;

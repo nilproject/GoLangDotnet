@@ -26,9 +26,7 @@ internal class FunctionProcessor(ProcessorsRepository processors)
         {
             if (parameter.Name is not null)
             {
-                functionScope.Entities!.Add(
-                    parameter.Name,
-                    new(parameter.Name, parameter.Type, functionScope));
+                functionScope.Entities!.Add(parameter.Name, new(parameter.Name, parameter.Type, functionScope));
             }
         }
 
@@ -37,45 +35,58 @@ internal class FunctionProcessor(ProcessorsRepository processors)
         function.EmitNodes = emitNodes;
     }
 
-    public void Emit(FunctionContext function, Scope scope)
+    public void Emit(FunctionContext function, Scope functionScope)
     {
         if (function.ClrMethodInfo is null)
             throw new InvalidOperationException();
 
-        var functionScope = scope.GetChild(function);
         var emitNodes = function.EmitNodes ?? throw new InvalidOperationException();
-        var methodBuilder = (function.ClrMethodInfo as MethodBuilder)!;
-        var generator = methodBuilder.GetILGenerator();
-
-        for (int i = 0; i < emitNodes.Length; i++)
-            emitNodes[i].Prepare(functionScope.Module!, functionScope);
 
         if (function.StateMachine != null)
         {
             var externScopeType = (function.ClrMethodInfo.DeclaringType as TypeBuilder)!.DefineNestedType(
 #if DEBUG
-                "__" + function.Name,
-                TypeAttributes.RTSpecialName | TypeAttributes.Sealed | TypeAttributes.NestedPublic
+                    "__" + function.Name,
+                    TypeAttributes.RTSpecialName | TypeAttributes.Sealed | TypeAttributes.NestedPublic
 #else
-                            "<>" + function.Name,
-                            TypeAttributes.RTSpecialName | TypeAttributes.Sealed | TypeAttributes.NotPublic
+                    "<>" + function.Name,
+                    TypeAttributes.RTSpecialName | TypeAttributes.Sealed | TypeAttributes.NotPublic
 #endif
                 );
 
-            function.ExternScope = externScopeType;
-            function.ExternScopeVariable = new("<>state", externScopeType, functionScope);
+            function.ClosureTypeBuilder = externScopeType;
         }
 
         if (function.StateMachine != null)
         {
-            var externScopeType = function.ExternScope;
-            function.StateMachine.ContinueAction.ClrFieldInfo = externScopeType!.DefineField(function.StateMachine.ContinueAction.Name, function.StateMachine.ContinueAction.Type, _stateMachineFieldAttributes);
-            function.StateMachine.StateIndex.ClrFieldInfo = externScopeType.DefineField(function.StateMachine.StateIndex.Name, function.StateMachine.StateIndex.Type, _stateMachineFieldAttributes);
+            var closureType = function.ClosureTypeBuilder;
+            function.StateMachine.ContinueAction.ClrFieldInfo = closureType!.DefineField(function.StateMachine.ContinueAction.Name, function.StateMachine.ContinueAction.Type, _stateMachineFieldAttributes);
+            function.StateMachine.StateIndex.ClrFieldInfo = closureType.DefineField(function.StateMachine.StateIndex.Name, function.StateMachine.StateIndex.Type, _stateMachineFieldAttributes);
 
-            var implMethod = externScopeType.DefineMethod("Invoke", MethodAttributes.Public | MethodAttributes.HideBySig);
+            if (function.ReturnType != typeof(ValueTask)
+                && (!function.ReturnType.IsConstructedGenericType
+                    || function.ReturnType.GetGenericTypeDefinition() != typeof(ValueTask<>)))
+            {
+                throw new InvalidOperationException();
+            }
+
+            var taskCompletionSourceField = closureType.DefineField(
+                nameof(TaskCompletionSource),
+                function.ReturnType == typeof(ValueTask)
+                ? typeof(TaskCompletionSource)
+                : typeof(TaskCompletionSource<>).MakeGenericType(function.ReturnType.GetGenericArguments()),
+                _stateMachineFieldAttributes);
+
+            if (function.ReturnType != typeof(ValueTask))
+            {
+                var resultFieldInfo = closureType.DefineField("<>result", function.ReturnType.GetGenericArguments()[0], _stateMachineFieldAttributes);
+                function.StateMachine.ResultField.ClrFieldInfo = resultFieldInfo;
+            }
+
+            var implMethod = closureType.DefineMethod("Invoke", MethodAttributes.Public | MethodAttributes.HideBySig);
 
             {
-                var ctor = externScopeType.DefineConstructor(MethodAttributes.Public, CallingConventions.Standard, null);
+                var ctor = closureType.DefineConstructor(MethodAttributes.Public, CallingConventions.Standard, null);
                 var ctorIl = ctor.GetILGenerator();
 
                 ctorIl.Emit(OpCodes.Ldarg_0);
@@ -91,11 +102,11 @@ internal class FunctionProcessor(ProcessorsRepository processors)
                 ctorIl.Emit(OpCodes.Ret);
             }
 
-            implMethod.SetParameters(externScopeType);
+            implMethod.SetParameters(closureType);
             implMethod.DefineParameter(1, ParameterAttributes.None, "state");
             var statePrm = implMethod.GetParameters().Single();
             implMethod.SetParameters();
-            function.ExternScopeVariable!.ClrParameterInfo = statePrm;
+            function.ClosureVariable!.ClrParameterInfo = statePrm;
 
             var implGenerator = implMethod.GetILGenerator();
 
@@ -109,7 +120,7 @@ internal class FunctionProcessor(ProcessorsRepository processors)
                 if (ent.Key.StartsWith("<temp>"))
                     continue;
 
-                ent.Value.ClrFieldInfo = externScopeType.DefineField("<var>" + ent.Key, ent.Value.Type, _stateMachineFieldAttributes);
+                ent.Value.ClrFieldInfo = closureType.DefineField("<var>" + ent.Key, ent.Value.Type, _stateMachineFieldAttributes);
             }
 
             static int updateLabelsIdsRange(StateLabelEmitNode stateLabelEmitNode, ref int idCounter)
@@ -147,14 +158,82 @@ internal class FunctionProcessor(ProcessorsRepository processors)
 
             implGenerator.MarkLabel(function.StateMachine.SuspendLabel);
 
+            implGenerator.Emit(OpCodes.Ldarg_0);
+            implGenerator.Emit(OpCodes.Ldfld, taskCompletionSourceField);
+            implGenerator.Emit(OpCodes.Ldnull);
+            var initTcsLabel = implGenerator.DefineLabel();
+            implGenerator.Emit(OpCodes.Beq_S, initTcsLabel);
             implGenerator.Emit(OpCodes.Ret);
 
-            _ = externScopeType.CreateType();
+            implGenerator.MarkLabel(initTcsLabel);
+
+            implGenerator.Emit(OpCodes.Ldarg_0);
+            implGenerator.Emit(OpCodes.Newobj, taskCompletionSourceField.FieldType.GetConstructor(Type.EmptyTypes)!);
+            implGenerator.Emit(OpCodes.Stfld, taskCompletionSourceField);
+
+            implGenerator.MarkLabel(function.StateMachine.ReturnLabel);
+            implGenerator.Emit(OpCodes.Ret);
+
+            _ = closureType.CreateType();
+
+            var generator = (function.ClrMethodInfo as MethodBuilder)!.GetILGenerator();
+            var externScopeVar = generator.DeclareLocal(closureType);
+
+            generator.Emit(OpCodes.Newobj, closureType.GetConstructor(Type.EmptyTypes)!);
+            generator.Emit(OpCodes.Stloc_0);
+
+            for (var i = 0; i < function.Parameters.Length; i++)
+            {
+                if (function.Parameters[i].Name is null)
+                    continue;
+
+                generator.Emit(OpCodes.Ldloc_0);
+
+                switch (i)
+                {
+                    case 0: generator.Emit(OpCodes.Ldarg_0); break;
+                    case 1: generator.Emit(OpCodes.Ldarg_1); break;
+                    case 2: generator.Emit(OpCodes.Ldarg_2); break;
+                    case 3: generator.Emit(OpCodes.Ldarg_3); break;
+                    default: generator.Emit(i < 256 ? OpCodes.Ldarg_S : OpCodes.Ldarg, i); break;
+                }
+
+                generator.Emit(OpCodes.Stfld, functionScope.Entities[function.Parameters[i].Name!].ClrFieldInfo!);
+            }
+
+            generator.Emit(OpCodes.Ldloc_0);
+            generator.EmitCall(implMethod);
+
+            generator.Emit(OpCodes.Ldloc_0);
+            generator.Emit(OpCodes.Ldfld, taskCompletionSourceField);
+            generator.Emit(OpCodes.Ldnull);
+            var immediateReturnLabel = generator.DefineLabel();
+            generator.Emit(OpCodes.Beq_S, immediateReturnLabel);
+
+            if (function.StateMachine.ResultField is not null)
+            {
+                generator.Emit(OpCodes.Ldloc_0);
+                generator.Emit(OpCodes.Ldfld, taskCompletionSourceField);
+                var taskProp = taskCompletionSourceField.FieldType.GetProperty(nameof(TaskCompletionSource<>.Task))!;
+                generator.EmitCall(taskProp.GetMethod!);
+                generator.EmitCall(function.ReturnType.GetConstructor([taskProp.PropertyType])!);
+                generator.Emit(OpCodes.Ret);
+            }
+
+            generator.MarkLabel(immediateReturnLabel);
+
+            if (function.StateMachine.ResultField is not null)
+            {
+                generator.Emit(OpCodes.Ldloc_0);
+                generator.Emit(OpCodes.Ldfld, function.StateMachine.ResultField!.ClrFieldInfo!);
+                generator.EmitCall(function.ReturnType.GetConstructor([function.StateMachine.ResultField.ClrFieldInfo!.FieldType])!);
+            }
 
             generator.Emit(OpCodes.Ret);
         }
         else
         {
+            var generator = (function.ClrMethodInfo as MethodBuilder)!.GetILGenerator();
             foreach (var ent in functionScope.Entities)
             {
                 ent.Value.ClrParameterInfo = null;
@@ -200,12 +279,12 @@ internal class FunctionProcessor(ProcessorsRepository processors)
         };
     }
 
-    public void DefineClrFunction(FunctionContext function, Scope scope)
+    public void DefineClrFunction(FunctionContext function, PackageContext package)
     {
         var functionName = function.Ast!["FunctionName"]!.Value;
         var parameters = function.Parameters;
 
-        var methodInfo = scope.Package!.ClrTypeBuilder!.DefineMethod(
+        var methodInfo = package!.ClrTypeBuilder!.DefineMethod(
             functionName,
             _methodAttributes,
             function.ReturnType,

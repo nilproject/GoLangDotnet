@@ -3,16 +3,22 @@ using System.Reflection.Emit;
 
 namespace GoLangDotnet.Emitting;
 
-internal record SetFieldEmitNode(Field Field) : IEmitNode
+internal class SetFieldEmitNode : IEmitNode
 {
-    public Type ResultType => Field.Type;
+    private readonly Field _field;
+
+    public SetFieldEmitNode(Field Field) => _field = Field ?? throw new ArgumentNullException(nameof(Field));
+
+    public Type ResultType => _field.Type;
 
     public void Emit(ILGenerator generator)
     {
-        if (Field.ClrFieldInfo != null)
-            generator.Emit(OpCodes.Stfld, Field.ClrFieldInfo);
-        else if (Field.ClrPropertyInfo != null)
-            EmitHelpers.EmitCall(generator, Field.ClrPropertyInfo.SetMethod!);
+        if (_field.ClrFieldInfo != null)
+            generator.Emit(OpCodes.Stfld, _field.ClrFieldInfo);
+        else if (_field.ClrPropertyInfo != null)
+            EmitHelpers.EmitCall(generator, _field.ClrPropertyInfo.SetMethod!);
+        else
+            throw new InvalidOperationException();
     }
 
     public void Prepare(ModuleBuilder module, Scope scope)

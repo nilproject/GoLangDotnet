@@ -2,6 +2,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.InteropServices;
+using System.Threading.Channels;
 using GoLangDotnet.Emitting;
 
 namespace GoLangDotnet;
@@ -42,48 +43,39 @@ internal static class EmitHelpers
         throw new NotImplementedException();
     }
 
-    internal static Type EmitConvert(this ILGenerator generator, Type source, Type dest, bool extensionOnly)
+    internal static Type EmitConvert(this ILGenerator generator, Type sourceType, Type destType, bool extensionOnly)
     {
-        if (IsCompatible(source, dest))
-            return source;
+        if (IsCompatible(sourceType, destType))
+            return sourceType;
 
-        if (source.IsValueType && dest == typeof(object))
+        if (sourceType.IsValueType && (destType == typeof(object) || destType == _nullableType.MakeGenericType(sourceType)))
         {
-            generator.Emit(OpCodes.Box, source);
-            return dest;
+            generator.Emit(OpCodes.Box, sourceType);
+            return destType;
+        }
+        else if (destType.IsValueType && sourceType == _nullableType.MakeGenericType(destType))
+        {
+            generator.Emit(OpCodes.Unbox_Any, destType);
+            return destType;
         }
 
-        if (source.IsValueType && dest == _nullableType.MakeGenericType(source))
+        if (destType == typeof(string))
         {
-            if (source.IsValueType)
-            {
-                generator.Emit(OpCodes.Box, source);
-                return dest;
-            }
-        }
-        else if (dest.IsValueType && source == _nullableType.MakeGenericType(dest))
-        {
-            generator.Emit(OpCodes.Unbox_Any, dest);
-            return dest;
-        }
-
-        if (dest == typeof(string))
-        {
-            if (source == typeof(char*)) // wchar_t
+            if (sourceType == typeof(char*)) // wchar_t
             {
                 generator.Emit(OpCodes.Call, _wCSTRtoString);
                 return typeof(string);
             }
 
-            if (source == typeof(byte*)) // char
+            if (sourceType == typeof(byte*)) // char
             {
                 generator.Emit(OpCodes.Call, _cSTRtoString);
                 return typeof(string);
             }
         }
 
-        var sourceTypeCode = Type.GetTypeCode(source);
-        var destTypeCode = Type.GetTypeCode(dest);
+        var sourceTypeCode = Type.GetTypeCode(sourceType);
+        var destTypeCode = Type.GetTypeCode(destType);
         if (sourceTypeCode is >= TypeCode.Boolean and <= TypeCode.Decimal
             && destTypeCode is >= TypeCode.Boolean and <= TypeCode.Decimal)
         {
@@ -100,10 +92,10 @@ internal static class EmitHelpers
                 generator.Emit(OpCodes.Conv_R4);
 
             if (sourceSize > destSize && extensionOnly)
-                return source;
+                return sourceType;
 
             if (sourceSize == destSize)
-                return dest;
+                return destType;
 
             if (sourceSize < destSize)
             {
@@ -123,10 +115,30 @@ internal static class EmitHelpers
                     }
                 }
 
-                return dest;
+                return destType;
             }
 
-            return dest;
+            return destType;
+        }
+
+        if (sourceTypeCode == TypeCode.Object
+            && destTypeCode == TypeCode.Object)
+        {
+            var sourceMethods = sourceType.GetMethods(BindingFlags.Public | BindingFlags.Static).ToList();
+
+            for (var baseType = sourceType.BaseType; baseType != null; baseType = baseType.BaseType)
+            {
+                sourceMethods.AddRange(baseType.GetMethods(BindingFlags.Public | BindingFlags.Static));
+            }
+
+            foreach (var method in sourceMethods)
+            {
+                if (method.Name == "op_Implicit" && method.ReturnType == destType)
+                {
+                    generator.EmitCall(method);
+                    return destType;
+                }
+            }
         }
 
         throw new NotImplementedException();
@@ -348,4 +360,23 @@ internal static class EmitHelpers
 
     internal static void Emit(this ILGenerator generator, OpCode opCode, LabelEmitNode labelEmitNode)
         => generator.Emit(opCode, labelEmitNode.GetLabel(generator));
+
+    public static void AddChannelReading(Scope scope, List<IEmitNode> emitNodes)
+    {
+        var stateMachine = scope.Function!.StateMachine!;
+        var channelType = emitNodes[^1].ResultType;
+
+        if (channelType.GetGenericTypeDefinition() == typeof(Channel<>))
+        {
+            emitNodes.Add(new GetPropertyEmitNode(channelType.GetProperty(nameof(Channel<>.Reader))!));
+            channelType = emitNodes[^1].ResultType;
+        }
+        else if (channelType.GetGenericTypeDefinition() != typeof(ChannelReader<>))
+            throw new NotImplementedException();
+
+        emitNodes.Add(new GetPropertyEmitNode(typeof(CancellationToken).GetProperty(nameof(CancellationToken.None), BindingFlags.Static | BindingFlags.Public)!));
+        emitNodes.Add(new CallEmitNode(channelType.GetMethod(nameof(ChannelReader<>.ReadAsync))!));
+
+        emitNodes.Add(new SuspendPointEmitNode(emitNodes[^1], scope));
+    }
 }

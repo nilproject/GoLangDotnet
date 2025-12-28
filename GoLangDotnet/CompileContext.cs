@@ -14,10 +14,14 @@ internal record Field(string Name, Type Type)
 
 internal record Variable(string Name, Type Type, Scope? Scope)
 {
+    private readonly Type _type = Type;
+
     public bool IsReadonly;
     public FieldInfo? ClrFieldInfo;
     public ParameterInfo? ClrParameterInfo;
     public LocalBuilder? ClrLocalVariableInfo;
+
+    public Type Type => ClrFieldInfo?.FieldType ?? ClrParameterInfo?.ParameterType ?? ClrLocalVariableInfo?.LocalType ?? _type;
 
     public bool IsBacked => (ClrLocalVariableInfo is not null || ClrParameterInfo is not null) && ClrFieldInfo != null;
 
@@ -30,8 +34,8 @@ internal record FunctionContext(string Name, FileContext? File, FunctionContext?
     public MethodInfo? ClrMethodInfo;
     public StateMachineData? StateMachine;
     public List<FunctionContext>? NestedFunctions;
-    public TypeBuilder? ExternScope;
-    public Variable? ExternScopeVariable;
+    public TypeBuilder? ClosureTypeBuilder;
+    public Variable? ClosureVariable;
     public List<FunctionContext>? DirectlyCalledBy;
     public List<FunctionContext>? DirectlyCallsTo;
     public required ParameterItem[] Returns;

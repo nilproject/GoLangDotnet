@@ -159,7 +159,7 @@ internal class ForStmtProcessor(ProcessorsRepository processors) : StatementProc
                     if (sourceTypes.Length < receivers.Length)
                         throw new InvalidOperationException("To many receivers for RangeClouse");
 
-                    var enumVarName = "<enumerator>" + getEnumMethod.ReturnType.FullName;
+                    var enumVarName = "<enumerator>" + getEnumMethod.ReturnType.Name;
                     Variable? enumeratorVar = null;
                     for (var i = 0; ; i++)
                     {

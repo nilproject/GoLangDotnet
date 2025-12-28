@@ -47,11 +47,6 @@ internal class Scope
         return child;
     }
 
-    private Scope(PackageContext package)
-    {
-        Package = package;
-    }
-
     private Scope(Scope parent)
     {
         File = parent.File;
@@ -116,16 +111,6 @@ internal class Scope
             var firstIdent = (identifier.Children.Length > 0 ? identifier.Children[0] : identifier).Value;
             entity = ResolveEntity(firstIdent);
 
-            if (entity is null)
-            {
-                switch (identifier.Value)
-                {
-                    case "string": entity = typeof(string); break;
-                    case "int": entity = typeof(int); break;
-                    default: return null;
-                }
-            }
-
             const BindingFlags bindingFlags = BindingFlags.Static | BindingFlags.Public;
 
             for (var ci = 1; ci < identifier.Children.Length; ci++)
@@ -164,28 +149,37 @@ internal class Scope
 
     public object? ResolveEntity(string entityName)
     {
-        for (var scope = this; scope != null; scope = scope.Parent)
+        if (Entities?.TryGetValue(entityName, out var variable) is true)
         {
-            if (scope.Entities?.TryGetValue(entityName, out var variable) is true)
+            return variable;
+        }
+
+        if (File is not null && Parent?.File is null)
+        {
+            if (File.Package.Functions.TryGetValue(entityName, out var function) is true)
             {
-                return variable;
+                return function;
             }
 
-            if (scope.File is not null && scope.Parent?.File is null)
+            if (File.Imports.TryGetValue(entityName, out var importedPackage) is true)
             {
-                if (scope.File.Package.Functions.TryGetValue(entityName, out var function) is true)
-                {
-                    return function;
-                }
-
-                if (scope.File.Imports.TryGetValue(entityName, out var importedPackage) is true)
-                {
-                    return importedPackage;
-                }
+                return importedPackage;
             }
         }
 
-        return null;
+        if (Parent is null)
+        {
+            var builtIns = typeof(BuiltIns).GetMember(entityName);
+            if (builtIns.Length == 0)
+                return null;
+
+            if (builtIns[0] is FieldInfo)
+                return (builtIns[0] as FieldInfo)!.GetValue(null);
+
+            return builtIns[0];
+        }
+
+        return Parent.ResolveEntity(entityName);
     }
 
     private object? ResolveTypeLiteral(Parser.TreeNode typeDef)

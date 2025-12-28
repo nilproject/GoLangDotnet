@@ -69,22 +69,22 @@ public class GoLangAssemblyBuilder
         var assembly = new PersistedAssemblyBuilder(AssemblyName, _goLangStandardLibrary);
         var moduleBuilder = assembly.DefineDynamicModule(AssemblyName.FullName);
         var rootScope = new Scope(moduleBuilder);
-        var packageCompiler = new PackageProcessor();
+        var packageProcessor = new PackageProcessor();
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.DefinePackage(package, moduleBuilder);
+            packageProcessor.DefinePackage(package, moduleBuilder);
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.DefinePackageTypes(package, moduleBuilder);
+            packageProcessor.DefinePackageTypes(package, moduleBuilder);
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.DefinePackageFunctions(package, rootScope);
+            packageProcessor.DefinePackageFunctions(package, rootScope);
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.BuildEmitNodes(package, rootScope);
+            packageProcessor.BuildEmitNodes(package, rootScope);
 
         foreach (var package in context.OwnPackages.Values)
-            packageCompiler.Emit(package, rootScope);
+            packageProcessor.Emit(package, rootScope);
 
         var entryPoint = context.OwnPackages.TryGetValue("main", out var pack)
                       && pack.Functions.TryGetValue("main", out var func)

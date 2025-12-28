@@ -2,6 +2,7 @@
 
 import "fmt"
 //import "time"
+import "debug"
 
 /*func hello() string {
 	c := make(chan int);
@@ -17,20 +18,36 @@ import "fmt"
 	return "hello, world"
 }*/
 
-func async(c <-chan int) {
+func async(c <-chan int) int {
 	for i:= 0; i < 3; i++ {
 		var v = <-c;
 		fmt.Print(i, v, "\n");
 	}
+
+	return 777
 }
 
 func main() {
 	ch := make(chan int, 100)
 	go async(ch)
 	for i := range 10 {
+		fmt.Print("iteration", i)
 		ch <- i;
 	}
 }
+
+func closingChannel() {
+	ch := make(chan int, 100)
+	close(ch)
+}
+
+/*func main() {
+	i := 0
+	for i < 10 {
+		fmt.Print(i)
+		i++
+	}
+}*/
 
 /*func foo() func() string {
 	return func() string { return "hello" }

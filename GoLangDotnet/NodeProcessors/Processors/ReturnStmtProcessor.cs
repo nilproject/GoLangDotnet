@@ -19,6 +19,9 @@ internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementP
             if (list.Length != returnParametersInfo.Length)
                 throw new InvalidOperationException("Incorrect number of result values");
 
+            yield return new Deferred(
+                () => scope.Function.StateMachine is null ? null : new LoadVariableEmitNode(scope.Function.ClosureVariable!));
+
             foreach (var expression in list)
             {
                 foreach (var node in processors.BuildEmitNodes(expression, scope))
@@ -33,12 +36,15 @@ internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementP
                 if (scope.Function.ReturnType.IsValueType)
                     yield return new ReLoadValueEmitNode(scope.Function.ReturnType, false);
             }
+
+            yield return new Deferred(
+                () => scope.Function.StateMachine is null ? null : new SetFieldEmitNode(scope.Function.StateMachine!.ResultField!));
         }
         else
         {
             foreach (var returnPrmInfo in returnParametersInfo)
             {
-                var returnVar = scope.ResolveEntity(returnPrmInfo.Name);
+                var returnVar = scope.ResolveEntity(returnPrmInfo.Name!);
                 if (returnVar is not Variable v)
                     throw new InvalidOperationException("Undefined variable \"" + returnPrmInfo.Name + "\"");
 
@@ -46,7 +52,7 @@ internal class ReturnStmtProcessor(ProcessorsRepository processors) : StatementP
             }
         }
 
-        yield return new SingleOpcodeEmitNode(OpCodes.Ret);
+        yield return new ReturnEmitNode(scope);
     }
 
     public override bool CheckReturnPresence(Parser.TreeNode treeNode, ProcessorsRepository processors) => true;

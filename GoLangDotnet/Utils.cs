@@ -138,7 +138,7 @@ internal static class Utils
                 else
                 {
                     if (parameters[0].Type != emitNodes[^1].ResultType)
-                        emitNodes.AddRange(new ConvertEmitNode(emitNodes[^1].ResultType, parameters[0].Type));
+                        emitNodes.Add(new ConvertEmitNode(emitNodes[^1].ResultType, parameters[0].Type));
 
                     types.Add(emitNodes[^1].ResultType);
                 }

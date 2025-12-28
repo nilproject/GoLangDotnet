@@ -9,5 +9,7 @@ internal sealed class StateMachineData()
     public readonly Field StateIndex = new("<>stateIndex", typeof(int));
     public readonly Field State = new("<>state", typeof(object));
     public readonly List<StateLabelEmitNode> ResumeLabels = [];
-    public StateLabelEmitNode SuspendLabel = new();
+    public readonly LabelEmitNode ReturnLabel = new();
+    public readonly StateLabelEmitNode SuspendLabel = new();
+    public required Field ResultField;
 }

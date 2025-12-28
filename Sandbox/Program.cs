@@ -27,10 +27,11 @@ namespace Sandbox
 
         public static void Test3()
         {
-            var t = ("123", "345");
-            var a = new object[2];
-            a[0] = t.Item1;
-            a[1] = t.Item2;
+            var a = new int[10];
+            a.GetEnumerator();
+
+            var task = new TaskCompletionSource<int>();
+            new ValueTask<int>(task.Task);
         }
 
         static void Main(string[] args)
@@ -73,7 +74,10 @@ namespace Sandbox
                     channel.Writer.TryWrite(i);
                 }
 #else
-                mainType.GetMethod("main")!.Invoke(null, null);
+                //mainType.GetMethod("main")!.Invoke(null, null);
+                mainType.GetMethod("closingChannel")!.Invoke(null, null);
+
+                Thread.Sleep(10000);
 #endif
             }
             catch (Exception e)

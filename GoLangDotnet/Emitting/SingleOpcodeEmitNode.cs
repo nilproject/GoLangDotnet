@@ -85,6 +85,10 @@ internal record SingleOpcodeEmitNode(OpCode OpCode, object? Value = null) : IEmi
                 generator.Emit(OpCode, fieldInfo);
                 break;
 
+            case FunctionContext functionContext:
+                generator.Emit(OpCode, functionContext.ClrMethodInfo ?? throw new InvalidOperationException());
+                break;
+
             case MethodInfo method:
                 generator.Emit(OpCode, method);
                 break;

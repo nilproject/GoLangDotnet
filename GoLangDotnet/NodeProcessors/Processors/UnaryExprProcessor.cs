@@ -21,24 +21,8 @@ internal class UnaryExprProcessor(ProcessorsRepository processors) : StatementPr
                 {
                     var result = new List<IEmitNode>();
 
-                    var stateMachine = scope.Function!.StateMachine!;
-
-                    result.AddRange(processors.BuildEmitNodes(treeNode.Children[1], scope));
-                    var channelType = result[^1].ResultType;
-
-                    if (channelType.GetGenericTypeDefinition() == typeof(Channel<>))
-                    {
-                        result.Add(new GetPropertyEmitNode(channelType.GetProperty(nameof(Channel<>.Reader))!));
-                        channelType = result[^1].ResultType;
-                    }
-                    else if (channelType.GetGenericTypeDefinition() != typeof(ChannelReader<>))
-                        throw new NotImplementedException();
-
-                    result.Add(new GetPropertyEmitNode(typeof(CancellationToken).GetProperty(nameof(CancellationToken.None), BindingFlags.Static | BindingFlags.Public)!));
-                    result.Add(new CallEmitNode(channelType.GetMethod(nameof(ChannelReader<>.ReadAsync))!));
-
-                    result.Add(new SuspendPointEmitNode(result[^1], scope));
-
+                    result.AddRange(processors.BuildEmitNodes(treeNode.Children[1], scope));                    
+                    EmitHelpers.AddChannelReading(scope, result);
                     return result;
                 }
 

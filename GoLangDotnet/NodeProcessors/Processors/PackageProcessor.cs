@@ -1,4 +1,6 @@
 ﻿using System.Reflection.Emit;
+using GoLangDotnet.Emitting;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace GoLangDotnet.NodeProcessors.Processors;
 
@@ -25,7 +27,17 @@ internal class PackageProcessor()
             if (method.Value.Ast != null)
             {
                 var fileScope = scope.GetChild(method.Value.File!);
-                _functionProcessor.DefineClrFunction(method.Value, fileScope);
+                var functionScope = fileScope.GetChild(method.Value);
+                for (int i = 0; i < method.Value.EmitNodes!.Length; i++)
+                    method.Value.EmitNodes[i].Prepare(scope.Module!, functionScope);
+            }
+        }
+
+        foreach (var method in package.Functions)
+        {
+            if (method.Value.Ast != null)
+            {
+                _functionProcessor.DefineClrFunction(method.Value, method.Value.File!.Package);
             }
         }
 
@@ -34,7 +46,8 @@ internal class PackageProcessor()
             if (method.Value.Ast != null)
             {
                 var fileScope = scope.GetChild(method.Value.File!);
-                _functionProcessor.Emit(method.Value, fileScope);
+                var functionScope = fileScope.GetChild(method.Value);
+                _functionProcessor.Emit(method.Value, functionScope);
             }
         }
 

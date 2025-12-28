@@ -19,6 +19,7 @@ internal sealed class ProcessorsRepository
     public readonly DeclarationProcessor ShortVarDeclProcessor;
     public readonly IncDecStmtProcessor IncDecStmtProcessor;
     public readonly GoStmtProcessor GoStmtProcessor;
+    public readonly SendStmtProcessor SendStmtProcessor;
 
 #pragma warning disable CS8618
     public ProcessorsRepository()
@@ -47,6 +48,7 @@ internal sealed class ProcessorsRepository
             "Declaration" or "ShortVarDecl" => ShortVarDeclProcessor.BuildEmitNodes(treeNode, scope),
             "IncDecStmt" => IncDecStmtProcessor.BuildEmitNodes(treeNode, scope),
             "StrictEqual" => [],
+            "SendStmt" => SendStmtProcessor.BuildEmitNodes(treeNode, scope),
             _ => throw new NotImplementedException(),
         };
     }
@@ -61,7 +63,8 @@ internal sealed class ProcessorsRepository
             "UnaryExpr" or 
             "PrimaryExpr" or 
             "Expression" or 
-            "SimpleStmt" or 
+            "SimpleStmt" or
+            "SendStmt" or
             "StrictEqual" => false,
             "Block" => BlockProcessor.CheckReturnPresence(treeNode, this),
             "IfStmt" => IfStmtProcessor.CheckReturnPresence(treeNode, this),

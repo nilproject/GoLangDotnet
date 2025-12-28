@@ -16,7 +16,7 @@ internal record SuspendPointEmitNode(IEmitNode TaskSourceNode, Scope Scope) : IE
     private ReLoadValueEmitNode? _reLoadValueEmitNode;
 
     public Type ResultType => TaskSourceNode.ResultType.IsConstructedGenericType && TaskSourceNode.ResultType.GetCustomAttribute<AsyncMethodBuilderAttribute>() is not null
-        ? TaskSourceNode.ResultType.GetGenericArguments()[0] 
+        ? TaskSourceNode.ResultType.GetGenericArguments()[0]
         : TaskSourceNode.ResultType;
 
     public void Emit(ILGenerator generator)
@@ -25,7 +25,7 @@ internal record SuspendPointEmitNode(IEmitNode TaskSourceNode, Scope Scope) : IE
         {
             new StoreVariableEmitNode(_tempVar!).Emit(generator);
 
-            var loadScopeEmitNode = new LoadVariableEmitNode(Scope.Function!.ExternScopeVariable!);
+            var loadScopeEmitNode = new LoadVariableEmitNode(Scope.Function!.ClosureVariable!);
 
             loadScopeEmitNode.Emit(generator);
             generator.EmitLoadField(_tempVar!.ClrFieldInfo!, true);
@@ -52,6 +52,9 @@ internal record SuspendPointEmitNode(IEmitNode TaskSourceNode, Scope Scope) : IE
 
     public void Prepare(ModuleBuilder module, Scope scope)
     {
+        if (_resumeLabel is not null)
+            return;
+
         var taskGenericType =
             TaskSourceNode.ResultType.IsConstructedGenericType
             ? TaskSourceNode.ResultType.GetGenericTypeDefinition()
@@ -60,7 +63,16 @@ internal record SuspendPointEmitNode(IEmitNode TaskSourceNode, Scope Scope) : IE
         if (taskGenericType == typeof(Task<>) || taskGenericType == typeof(ValueTask<>))
         {
             if (Scope.Function!.StateMachine is null)
-                Scope.Function!.StateMachine = new();
+            {
+                Scope.Function!.StateMachine = new()
+                {
+                    ResultField = new Field("<result>", Scope.Function.ReturnType)
+                };
+                Scope.Function.ReturnType = Scope.Function.ReturnType == typeof(void)
+                    ? typeof(ValueTask)
+                    : typeof(ValueTask<>).MakeGenericType(Scope.Function.ReturnType);
+                Scope.Function.ClosureVariable = new("<>closure", typeof(object), scope);
+            }
 
             var stateMachine = Scope.Function.StateMachine;
 

@@ -71,7 +71,7 @@ internal class LexicalScopeEmitNode : IEmitNode
                                 ent.Value.ClrLocalVariableInfo = generator.DeclareLocal(ent.Value.Type);
                             }
 
-                            ent.Value.ClrFieldInfo = _scope.Function.ExternScope!.DefineField(
+                            ent.Value.ClrFieldInfo = _scope.Function.ClosureTypeBuilder!.DefineField(
                                 "<var>" + ent.Key, 
                                 ent.Value.Type, 
                                 _stateMachineFieldAttributes);
@@ -105,6 +105,9 @@ internal class LexicalScopeEmitNode : IEmitNode
     }
     public void Prepare(ModuleBuilder module, Scope scope)
     {
+        if (_resumeLabel is not null)
+            return;
+
         _statesCount = _scope.Function!.StateMachine?.ResumeLabels.Count ?? 0;
 
         if (_type == TypeOfNode.End)
@@ -128,7 +131,7 @@ internal class LexicalScopeEmitNode : IEmitNode
                         {
                             return new IEmitNode[]
                             {
-                                new LoadVariableEmitNode(_scope.Function.ExternScopeVariable!),
+                                new LoadVariableEmitNode(_scope.Function.ClosureVariable!),
                                 new GetFieldEmitNode(_scope.Function.StateMachine.StateIndex),
                                 new SingleOpcodeEmitNode(OpCodes.Ldc_I4, label.Id!.Value),
                                 new SingleOpcodeEmitNode(OpCodes.Ceq),
@@ -139,7 +142,7 @@ internal class LexicalScopeEmitNode : IEmitNode
                         {
                             return
                             [
-                                new LoadVariableEmitNode(_scope.Function.ExternScopeVariable!),
+                                new LoadVariableEmitNode(_scope.Function.ClosureVariable!),
                                 new GetFieldEmitNode(_scope.Function.StateMachine.StateIndex),
                                 new SingleOpcodeEmitNode(OpCodes.Ldc_I4, label.ChildrenIdRangeEnd!.Value),
                                 new SingleOpcodeEmitNode(OpCodes.Clt),
